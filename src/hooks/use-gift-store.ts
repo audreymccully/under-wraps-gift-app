@@ -3,6 +3,7 @@ import { SAMPLE_GIFTS, type Gift, type Partner } from "@/lib/gifts";
 
 const KEY = "keepsake-gifts-v1";
 const VIEWER_KEY = "keepsake-viewer-v1";
+const SENT_TO_ADDED_KEY = "keepsake-sent-to-sample-v1";
 
 /** Gifts saved in this browser only. Sample data on first visit. */
 export function useGiftStore() {
@@ -13,7 +14,18 @@ export function useGiftStore() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setGifts(JSON.parse(raw) as Gift[]);
+      if (raw) {
+        let saved = JSON.parse(raw) as Gift[];
+        // One time: give older saved data the sample "sent to" names added later.
+        if (!localStorage.getItem(SENT_TO_ADDED_KEY)) {
+          saved = saved.map((g) => {
+            const sample = SAMPLE_GIFTS.find((x) => x.id === g.id);
+            return sample?.sentTo && !g.sentTo ? { ...g, sentTo: sample.sentTo } : g;
+          });
+        }
+        setGifts(saved);
+      }
+      localStorage.setItem(SENT_TO_ADDED_KEY, "1");
       const v = localStorage.getItem(VIEWER_KEY);
       if (v === "Alex" || v === "Riley") setViewer(v);
     } catch {

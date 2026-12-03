@@ -41,7 +41,7 @@ const iconBtn = "inline-flex size-11 shrink-0 items-center justify-center rounde
 const field = "min-h-11 w-full rounded-sm border border-border bg-background px-3 text-base text-foreground";
 
 function Index() {
-  const { gifts, setGifts, viewer, setViewer } = useGiftStore();
+  const { gifts, setGifts, viewer, setViewer, ready } = useGiftStore();
   const [tab, setTab] = useState<Tab>("wishlist");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status | "all">("all");
@@ -172,7 +172,7 @@ function Index() {
       {editing && <GiftForm gift={editing} sentNames={sentNames} onSave={save} onCancel={() => setEditing(null)} />}
 
       <main className="mt-8">
-        {tab === "wishlist" ? (
+        {!ready ? null : tab === "wishlist" ? (
           FAMILY.filter((p) => ideaFor === "all" || p === ideaFor).map((person) => {
             const list = ideas.filter((g) => g.recipient === person);
             return (
