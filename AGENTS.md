@@ -34,3 +34,4 @@ use the editor.
 - Every list, search, filter and count reads from `visibleGifts()` in src/lib/gifts.ts, so gifts for the viewing partner can never leak into what they see.
 - Buying from a wishlist creates a separate "purchase" copy with `sourceIdeaId`; never mutate the idea, so edits/deletes can't erase or reveal purchases.
 - Colors are tokens in src/styles.css taken from the user's style sheet; gold (`text-gold`) only on icons/decoration.
+- Use the shared Button for tracker actions, including composed popover triggers; its minimum 44px targets and touch manipulation keep phone interactions consistent.

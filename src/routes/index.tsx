@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useGiftStore } from "@/hooks/use-gift-store";
 import {
@@ -37,7 +38,7 @@ type Tab = "wishlist" | "purchase";
 const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 text-sm font-medium tracking-wide";
 const btnPrimary = `${btn} bg-primary text-primary-foreground hover:bg-secondary`;
 const btnOutline = `${btn} border border-primary text-primary hover:bg-card`;
-const iconBtn = "inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-foreground hover:bg-background";
+const iconBtn = "inline-flex size-12 shrink-0 items-center justify-center rounded-sm p-0 text-foreground hover:bg-background";
 const field = "min-h-11 w-full rounded-sm border border-border bg-background px-3 text-base text-foreground";
 
 function Index() {
@@ -85,7 +86,7 @@ function Index() {
           <span className="text-xs font-medium uppercase tracking-widest">View as</span>
           <div className="flex rounded-sm border border-border" role="group" aria-label="View as">
             {PARTNERS.map((p) => (
-              <button
+              <Button variant="unstyled"
                 key={p}
                 type="button"
                 aria-pressed={viewer === p}
@@ -93,12 +94,14 @@ function Index() {
                 className={`min-h-11 min-w-16 px-4 text-sm ${viewer === p ? "bg-primary text-primary-foreground" : "text-foreground"}`}
               >
                 {p}
-              </button>
+              </Button>
             ))}
           </div>
           <Popover>
-            <PopoverTrigger className={iconBtn} aria-label="About the view as switch">
-              <Info className="size-5 text-gold" />
+            <PopoverTrigger asChild>
+              <Button variant="unstyled" className={iconBtn} aria-label="About the view as switch">
+                <Info className="size-5 text-gold" />
+              </Button>
             </PopoverTrigger>
             <PopoverContent className="rounded-sm border-border text-sm shadow-none">
               This switch only demonstrates the experience. It is not real security: anyone using this
@@ -110,7 +113,7 @@ function Index() {
 
       <nav className="mt-6 grid grid-cols-2 border-b border-border" aria-label="Views">
         {([["wishlist", "Gift ideas for us"], ["purchase", "Gifts we're buying"]] as const).map(([t, label]) => (
-          <button
+          <Button variant="unstyled"
             key={t}
             type="button"
             aria-pressed={tab === t}
@@ -118,7 +121,7 @@ function Index() {
             className={`min-h-11 border-b-2 px-2 text-sm font-medium ${tab === t ? "border-primary text-primary" : "border-transparent text-foreground"}`}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </nav>
 
@@ -142,7 +145,7 @@ function Index() {
           <>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Status">
               {(["all", ...STATUSES] as const).map((s) => (
-                <button
+                <Button variant="unstyled"
                   key={s}
                   type="button"
                   aria-pressed={status === s}
@@ -150,7 +153,7 @@ function Index() {
                   className={`min-h-11 rounded-sm border px-3 text-sm capitalize ${status === s ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
                 >
                   {s} ({s === "all" ? searched.length : counts[s]})
-                </button>
+                </Button>
               ))}
             </div>
             <label className="text-sm">
@@ -163,9 +166,9 @@ function Index() {
           </>
         )}
         {!editing && (
-          <button type="button" className={btnPrimary} onClick={() => setEditing(newGift())}>
+          <Button variant="unstyled" type="button" className={btnPrimary} onClick={() => setEditing(newGift())}>
             <Plus className="size-4" /> {tab === "wishlist" ? "Add an idea" : "Add a gift"}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -193,9 +196,9 @@ function Index() {
                             buyer ? (
                               <p className="text-sm text-secondary">{buyer === viewer ? "You're getting this" : `${buyer} is getting this`}</p>
                             ) : (
-                              <button type="button" className={btnOutline} onClick={() => setGifts((all) => buyFromWishlist(all, g.id, viewer, crypto.randomUUID()))}>
+                              <Button variant="unstyled" type="button" className={btnOutline} onClick={() => setGifts((all) => buyFromWishlist(all, g.id, viewer, crypto.randomUUID()))}>
                                 Buy this
-                              </button>
+                              </Button>
                             )
                           )}
                         </Card>
@@ -240,15 +243,15 @@ function Card({ gift, onEdit, onDelete, children }: { gift: Gift; onEdit: () => 
           <p className="text-sm">
             {gift.price !== undefined && `$${gift.price}`}
             {gift.link && (
-              <a href={gift.link} target="_blank" rel="noreferrer" className="ml-2 inline-flex min-h-11 items-center gap-1 text-primary underline">
+              <a href={gift.link} target="_blank" rel="noreferrer" className="ml-2 inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-1 text-primary underline">
                 Link <ExternalLink className="size-3" />
               </a>
             )}
           </p>
         </div>
-        <div className="flex">
-          <button type="button" className={iconBtn} aria-label={`Edit ${gift.name}`} onClick={onEdit}><Pencil className="size-4" /></button>
-          <button type="button" className={iconBtn} aria-label={`Delete ${gift.name}`} onClick={onDelete}><Trash2 className="size-4 text-destructive" /></button>
+        <div className="flex gap-2">
+          <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Edit ${gift.name}`} onClick={onEdit}><Pencil className="size-4" /></Button>
+          <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Delete ${gift.name}`} onClick={onDelete}><Trash2 className="size-4 text-destructive" /></Button>
         </div>
       </div>
       {children}
@@ -283,7 +286,7 @@ function GiftForm({ gift, sentNames, onSave, onCancel }: { gift: Gift; sentNames
     <form onSubmit={submit} className="mt-6 flex flex-col gap-4 rounded-sm border border-border bg-card p-6" aria-label="Gift form">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-2xl text-primary">{gift.name ? "Edit gift" : isIdea ? "New idea" : "New gift"}</h2>
-        <button type="button" className={iconBtn} aria-label="Close form" onClick={onCancel}><X className="size-5" /></button>
+        <Button variant="unstyled" type="button" className={iconBtn} aria-label="Close form" onClick={onCancel}><X className="size-5" /></Button>
       </div>
       {row("Item name", <input required className={field} value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} />)}
       {row("Recipient", isIdea ? (
@@ -314,8 +317,8 @@ function GiftForm({ gift, sentNames, onSave, onCancel }: { gift: Gift; sentNames
       {row("Link (optional)", <input type="url" className={field} value={g.link ?? ""} onChange={(e) => setG({ ...g, link: e.target.value })} />)}
       {row("Price (optional)", <input inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} />)}
       <div className="flex gap-3">
-        <button type="submit" className={btnPrimary}>Save</button>
-        <button type="button" className={btnOutline} onClick={onCancel}>Cancel</button>
+        <Button variant="unstyled" type="submit" className={btnPrimary}>Save</Button>
+        <Button variant="unstyled" type="button" className={btnOutline} onClick={onCancel}>Cancel</Button>
       </div>
     </form>
   );
