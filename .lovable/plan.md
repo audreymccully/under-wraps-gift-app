@@ -3,9 +3,9 @@
 A small, phone-first gift tracker for two made-up partners, Alex and Riley. Everything is saved in the browser, with sample data on first visit.
 
 ## What you'll see
-- Header with the logo, a "View as: Alex / Riley" switch, and a short note: "This switch only demonstrates the experience. It is not real security."
+- Header with the logo, a "View as: Alex / Riley" switch, and an info icon that opens a short note: "This switch only demonstrates the experience. It is not real security."
 - Two tabs:
-  - **Gift ideas for us**: wishlist items for Alex and for Riley, with links others could use. Either partner can add or edit ideas on both wishlists.
+  - **Gift ideas for us**: wishlist items for Alex, for Riley and for their made-up children (for example "Sam" and "Mia"), with links others could use. Either partner can add or edit ideas on every wishlist.
   - **Gifts we're buying**: gifts for other people (friends, family), which both partners can add, edit and delete.
 - Search plus filters for status (idea, bought, wrapped) and recipient, with counts.
 - Add/edit form: item name, recipient, from, status, storage spot, optional link and price.
