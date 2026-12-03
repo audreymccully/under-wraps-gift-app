@@ -214,7 +214,6 @@ function Index() {
               <Card key={g.id} gift={g} onEdit={() => setEditing(g)} onDelete={() => remove(g.id)}>
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                   <dt>For</dt><dd>{g.recipient}</dd>
-                  <dt>From</dt><dd>{g.from}</dd>
                   <dt>Status</dt><dd className="capitalize">{g.status}</dd>
                   <dt>Stored</dt><dd>{g.storage || "—"}</dd>
                 </dl>
@@ -296,7 +295,7 @@ function GiftForm({ gift, sentNames, onSave, onCancel }: { gift: Gift; sentNames
         <><input required list="people" className={field} value={g.recipient} onChange={(e) => setG({ ...g, recipient: e.target.value })} />
         <datalist id="people">{FAMILY.map((p) => <option key={p} value={p} />)}</datalist></>
       ))}
-      {row(isIdea ? "Added by" : "From", (
+      {isIdea && row("Added by", (
         <select className={field} value={g.from} onChange={(e) => setG({ ...g, from: e.target.value as Partner })}>
           {PARTNERS.map((p) => <option key={p}>{p}</option>)}
           <option>Both</option>
