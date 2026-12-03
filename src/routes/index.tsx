@@ -10,6 +10,7 @@ import {
   buyFromWishlist,
   countByStatus,
   deleteGift,
+  filterIdeas,
   matchesSearch,
   updateGift,
   visibleGifts,
@@ -45,11 +46,15 @@ function Index() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status | "all">("all");
   const [recipient, setRecipient] = useState("all");
+  const [ideaFor, setIdeaFor] = useState("all");
+  const [sentTo, setSentTo] = useState("all");
   const [editing, setEditing] = useState<Gift | null>(null);
 
   // Privacy: everything below reads only from `seen`.
   const seen = useMemo(() => visibleGifts(gifts, viewer), [gifts, viewer]);
-  const ideas = seen.filter((g) => g.kind === "wishlist" && matchesSearch(g, query));
+  const allIdeas = seen.filter((g) => g.kind === "wishlist");
+  const sentNames = Array.from(new Set(allIdeas.flatMap((g) => (g.sentTo ? [g.sentTo] : [])))).sort();
+  const ideas = filterIdeas(allIdeas.filter((g) => matchesSearch(g, query)), { recipient: ideaFor, sentTo });
   const purchases = seen.filter((g) => g.kind === "purchase");
   const recipients = Array.from(new Set(purchases.map((g) => g.recipient))).sort();
   const searched = purchases.filter(
@@ -120,6 +125,19 @@ function Index() {
       <div className="mt-6 flex flex-col gap-3">
         <label className="sr-only" htmlFor="search">Search</label>
         <input id="search" className={field} placeholder="Search gifts" value={query} onChange={(e) => setQuery(e.target.value)} />
+        {tab === "wishlist" && (
+          <div className="grid grid-cols-2 gap-3">
+            <select className={field} value={ideaFor} onChange={(e) => setIdeaFor(e.target.value)} aria-label="For">
+              <option value="all">For: everyone</option>
+              {FAMILY.map((p) => <option key={p} value={p}>For: {p}</option>)}
+            </select>
+            <select className={field} value={sentTo} onChange={(e) => setSentTo(e.target.value)} aria-label="Sent to">
+              <option value="all">Sent to: anyone</option>
+              <option value="none">Not sent yet</option>
+              {sentNames.map((n) => <option key={n} value={n}>Sent to: {n}</option>)}
+            </select>
+          </div>
+        )}
         {tab === "purchase" && (
           <>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Status">
@@ -151,11 +169,11 @@ function Index() {
         )}
       </div>
 
-      {editing && <GiftForm gift={editing} onSave={save} onCancel={() => setEditing(null)} />}
+      {editing && <GiftForm gift={editing} sentNames={sentNames} onSave={save} onCancel={() => setEditing(null)} />}
 
       <main className="mt-8">
         {tab === "wishlist" ? (
-          FAMILY.map((person) => {
+          FAMILY.filter((p) => ideaFor === "all" || p === ideaFor).map((person) => {
             const list = ideas.filter((g) => g.recipient === person);
             return (
               <section key={person} className="mb-8">
@@ -170,6 +188,7 @@ function Index() {
                       const buyer = purchases.find((p) => p.sourceIdeaId === g.id)?.from;
                       return (
                         <Card key={g.id} gift={g} onEdit={() => setEditing(g)} onDelete={() => remove(g.id)}>
+                          {g.sentTo && <p className="text-sm">Sent to {g.sentTo}</p>}
                           {person !== viewer && (
                             buyer ? (
                               <p className="text-sm text-secondary">{buyer === viewer ? "You're getting this" : `${buyer} is getting this`}</p>
@@ -238,20 +257,21 @@ function Card({ gift, onEdit, onDelete, children }: { gift: Gift; onEdit: () => 
   );
 }
 
-function GiftForm({ gift, onSave, onCancel }: { gift: Gift; onSave: (g: Gift) => void; onCancel: () => void }) {
+function GiftForm({ gift, sentNames, onSave, onCancel }: { gift: Gift; sentNames: string[]; onSave: (g: Gift) => void; onCancel: () => void }) {
   const [g, setG] = useState(gift);
   const [price, setPrice] = useState(gift.price?.toString() ?? "");
   const isIdea = g.kind === "wishlist";
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const { price: _p, link: _l, ...rest } = g;
+    const { price: _p, link: _l, sentTo: _s, ...rest } = g;
     const n = Number(price);
     onSave({
       ...rest,
       name: g.name.trim(),
       recipient: g.recipient.trim(),
       ...(g.link?.trim() ? { link: g.link.trim() } : {}),
+      ...(isIdea && g.sentTo?.trim() ? { sentTo: g.sentTo.trim() } : {}),
       ...(price.trim() && Number.isFinite(n) ? { price: n } : {}),
     });
   }
@@ -288,6 +308,10 @@ function GiftForm({ gift, onSave, onCancel }: { gift: Gift; onSave: (g: Gift) =>
         </select>
       ))}
       {!isIdea && row("Storage spot", <input className={field} value={g.storage} onChange={(e) => setG({ ...g, storage: e.target.value })} />)}
+      {isIdea && row("Send to (optional)", (
+        <><input list="sent-names" className={field} placeholder="e.g. Alex's mom" value={g.sentTo ?? ""} onChange={(e) => setG({ ...g, sentTo: e.target.value })} />
+        <datalist id="sent-names">{sentNames.map((n) => <option key={n} value={n} />)}</datalist></>
+      ))}
       {row("Link (optional)", <input type="url" className={field} value={g.link ?? ""} onChange={(e) => setG({ ...g, link: e.target.value })} />)}
       {row("Price (optional)", <input inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} />)}
       <div className="flex gap-3">

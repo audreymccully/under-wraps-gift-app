@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, buyFromWishlist, countByStatus, deleteGift, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { SAMPLE_GIFTS, buyFromWishlist, countByStatus, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
 
 describe("hiding gifts from their recipient", () => {
   it("hides purchases meant for the viewer from lists and counts", () => {
@@ -28,5 +28,16 @@ describe("hiding gifts from their recipient", () => {
     all = updateGift(all, { ...idea, name: "Renamed" });
     all = deleteGift(all, "w3");
     expect(all.find((g) => g.id === "new1")?.name).toBe("Wool walking socks");
+  });
+});
+
+describe("filtering gift ideas", () => {
+  const ideas = SAMPLE_GIFTS.filter((g) => g.kind === "wishlist");
+  it("filters by who the idea is for", () => {
+    expect(filterIdeas(ideas, { recipient: "Riley", sentTo: "all" }).map((g) => g.id)).toEqual(["w3", "w4"]);
+  });
+  it("filters by who it was sent to, or not sent yet", () => {
+    expect(filterIdeas(ideas, { recipient: "all", sentTo: "Alex's mom" }).map((g) => g.id)).toEqual(["w3"]);
+    expect(filterIdeas(ideas, { recipient: "all", sentTo: "none" }).some((g) => g.sentTo)).toBe(false);
   });
 });
