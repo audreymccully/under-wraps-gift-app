@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Data lives only in browser localStorage via src/hooks/use-gift-store.ts; no backend in version one (portfolio demo with made-up data).
+- Every list, search, filter and count reads from `visibleGifts()` in src/lib/gifts.ts, so gifts for the viewing partner can never leak into what they see.
+- Buying from a wishlist creates a separate "purchase" copy with `sourceIdeaId`; never mutate the idea, so edits/deletes can't erase or reveal purchases.
+- Colors are tokens in src/styles.css taken from the user's style sheet; gold (`text-gold`) only on icons/decoration.
