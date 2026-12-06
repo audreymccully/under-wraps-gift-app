@@ -35,3 +35,5 @@ use the editor.
 - Buying from a wishlist creates a separate "purchase" copy with `sourceIdeaId`; never mutate the idea, so edits/deletes can't erase or reveal purchases.
 - Colors are tokens in src/styles.css taken from the user's style sheet; gold (`text-gold`) only on icons/decoration.
 - Use the shared Button for tracker actions, including composed popover triggers; its minimum 44px targets and touch manipulation keep phone interactions consistent.
+- Purchase status is two booleans (`bought`, `wrapped`) changed only via `setBought`/`setWrapped` in src/lib/gifts.ts; wrapped requires bought. Older saved data is upgraded by `migrateGift` on load.
+- Both tabs render through one `GiftTable` (table at `sm`+, tap-to-expand rows on phones) and share `FilterField` dropdowns, so layouts and filters stay consistent.

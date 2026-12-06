@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SAMPLE_GIFTS, type Gift, type Partner } from "@/lib/gifts";
+import { SAMPLE_GIFTS, migrateGift, type Gift, type Partner } from "@/lib/gifts";
 
 const KEY = "keepsake-gifts-v1";
 const VIEWER_KEY = "keepsake-viewer-v1";
@@ -15,7 +15,7 @@ export function useGiftStore() {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
-        let saved = JSON.parse(raw) as Gift[];
+        let saved = (JSON.parse(raw) as Gift[]).map(migrateGift);
         // One time: give older saved data the sample "sent to" names added later.
         if (!localStorage.getItem(SENT_TO_ADDED_KEY)) {
           saved = saved.map((g) => {
