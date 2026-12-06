@@ -22,4 +22,4 @@ Counts on the cards come from the same visible-ideas list the table uses, so not
 - `src/lib/gifts.ts`: `sentTo` becomes `suggestTo`. `migrateGift` copies `sentTo` into `suggestTo`. `filterIdeas` takes `suggestTo`. New pure helper `suggestLists(ideas, targets)` returns `{ name, count, target?, below }` for each person plus the unassigned bucket. Unit tests cover the counts, the unassigned bucket and the below-target rule (count < target).
 - `src/hooks/use-gift-store.ts`: stores `targets: Record<string, number>` in localStorage next to gifts, with setter functions.
 - `src/routes/index.tsx`: a `SuggestCards` strip above the shared `GiftTable`. Card selection and the dropdown share one state value.
-- Who sets targets follows the open question: shared by both partners for now, unless you say otherwise.
+- Targets are shared: one target per person, the same for Alex and Riley.
