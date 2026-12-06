@@ -82,10 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Keepsake — Gift tracker" },
+      { title: "Twine — keep your gifts under wraps" },
       { name: "description", content: "A gift tracker for two partners, with surprises kept hidden." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Keepsake — Gift tracker" },
+      { property: "og:title", content: "Twine — keep your gifts under wraps" },
       { property: "og:description", content: "A gift tracker for two partners, with surprises kept hidden." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
