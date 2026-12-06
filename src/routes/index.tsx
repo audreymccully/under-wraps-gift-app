@@ -21,8 +21,6 @@ import {
   type Gift,
   type Partner,
   type StatusFilter,
-  suggestLists,
-  type SuggestList,
 } from "@/lib/gifts";
 
 export const Route = createFileRoute("/")({
@@ -48,72 +46,8 @@ const field = "min-h-11 w-full rounded-sm border border-border bg-background px-
 const th = "px-4 py-3 text-left text-xs font-medium uppercase tracking-widest text-primary";
 const td = "px-4 py-4 align-top text-sm";
 
-function SuggestCards({ lists, selected, onSelect, onTarget }: {
-  lists: SuggestList[];
-  selected: string;
-  onSelect: (v: string) => void;
-  onTarget: (name: string, n: number) => void;
-}) {
-  const [editingTarget, setEditingTarget] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
-  return (
-    <section aria-label="Suggest to lists" className="mt-6">
-      <h2 className="text-xs font-medium uppercase tracking-widest text-primary">Suggest to lists</h2>
-      <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {lists.map((l) => {
-          const value = l.name ?? "none";
-          const label = l.name ?? "Not assigned yet";
-          const active = selected === value;
-          return (
-            <li key={value} className={`rounded-sm bg-card p-4 ${active ? "ring-1 ring-primary" : ""}`}>
-              <Button
-                variant="unstyled"
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelect(active ? "all" : value)}
-                className="flex min-h-11 w-full flex-col items-start justify-center p-0 text-left"
-              >
-                <span className="font-medium text-foreground">{label}</span>
-                <span className="text-sm text-foreground">
-                  {l.count} {l.count === 1 ? "idea" : "ideas"}{l.target ? ` of ${l.target}` : ""}
-                </span>
-              </Button>
-              {l.below && l.target && (
-                <p className="mt-2 border-l border-secondary pl-3 text-sm text-secondary">
-                  {l.target - l.count} more to go
-                </p>
-              )}
-              {l.name && (editingTarget === l.name ? (
-                <form
-                  className="mt-3 flex items-end gap-2"
-                  onSubmit={(e) => { e.preventDefault(); onTarget(l.name as string, Number(draft) || 0); setEditingTarget(null); }}
-                >
-                  <label className="flex flex-1 flex-col gap-1 text-sm font-medium">
-                    Target
-                    <input inputMode="numeric" className={field} value={draft} onChange={(e) => setDraft(e.target.value)} />
-                  </label>
-                  <Button variant="unstyled" type="submit" className={btnPrimary}>Save</Button>
-                </form>
-              ) : (
-                <Button
-                  variant="unstyled"
-                  type="button"
-                  className="mt-1 min-h-11 p-0 text-sm text-secondary underline underline-offset-4"
-                  onClick={() => { setEditingTarget(l.name); setDraft(l.target?.toString() ?? ""); }}
-                >
-                  {l.target ? "Change target" : "Set target"}
-                </Button>
-              ))}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 function Index() {
-  const { gifts, setGifts, viewer, setViewer, ready, targets, setTarget } = useGiftStore();
+  const { gifts, setGifts, viewer, setViewer, ready } = useGiftStore();
   const [tab, setTab] = useState<Tab>("wishlist");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -159,14 +93,14 @@ function Index() {
           forLabel: forViewer ? `${g.recipient} (you)` : g.recipient,
           badges: (
             <div className="flex flex-col items-start gap-2">
-              {g.suggestTo && <Badge>Suggest to {g.suggestTo}</Badge>}
+              {g.suggestTo && <Badge>{g.suggestTo}</Badge>}
               {!forViewer && buyer && <Badge on>{buyer === viewer ? "You're getting this" : `${buyer} is getting this`}</Badge>}
             </div>
           ),
           details: (
             <>
               <Detail label="Added by" value={g.from} />
-              <Detail label="Suggest to" value={g.suggestTo ?? "Not assigned yet"} />
+              <Detail label="Suggested to" value={g.suggestTo ?? "Not assigned yet"} />
             </>
           ),
           action: !forViewer && !buyer ? (
@@ -243,15 +177,6 @@ function Index() {
         ))}
       </nav>
 
-      {tab === "wishlist" && (
-        <SuggestCards
-          lists={suggestLists(allIdeas, targets)}
-          selected={suggestTo}
-          onSelect={setSuggestTo}
-          onTarget={setTarget}
-        />
-      )}
-
       <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
         <FilterField label="Search">
           <input className={field} placeholder="Search gifts" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -303,7 +228,13 @@ function Index() {
         {!ready ? null : rows.length === 0 ? (
           <p className="text-sm">{tab === "wishlist" ? "No ideas match." : "No gifts match."}</p>
         ) : (
-          <GiftTable rows={rows} statusLabel={tab === "wishlist" ? "Sent / buying" : "Status"} onEdit={setEditing} onDelete={remove} />
+          <GiftTable
+            rows={rows}
+            statusLabel={tab === "wishlist" ? "Sent / buying" : "Status"}
+            totalLabel={`Total: ${rows.length} ${tab === "wishlist" ? "idea" : "gift"}${rows.length === 1 ? "" : "s"}`}
+            onEdit={setEditing}
+            onDelete={remove}
+          />
         )}
       </main>
     </div>
@@ -392,7 +323,7 @@ function RowActions({ gift, onEdit, onDelete }: { gift: Gift; onEdit: () => void
   );
 }
 
-function GiftTable({ rows, statusLabel, onEdit, onDelete }: { rows: Row[]; statusLabel: string; onEdit: (g: Gift) => void; onDelete: (id: string) => void }) {
+function GiftTable({ rows, statusLabel, totalLabel, onEdit, onDelete }: { rows: Row[]; statusLabel: string; totalLabel: string; onEdit: (g: Gift) => void; onDelete: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <>
@@ -426,10 +357,15 @@ function GiftTable({ rows, statusLabel, onEdit, onDelete }: { rows: Row[]; statu
             </tr>
           ))}
         </tbody>
+        <tfoot>
+          <tr className="border-t border-border">
+            <td className="px-4 py-4 text-sm" colSpan={5}>{totalLabel}</td>
+          </tr>
+        </tfoot>
       </table>
 
       {/* Phones: stacked rows, tap to show details */}
-      <ul className="divide-y divide-border rounded-sm bg-card sm:hidden">
+      <ul className="divide-y divide-border rounded-t-sm bg-card sm:hidden">
         {rows.map((r) => {
           const isOpen = open === r.gift.id;
           return (
@@ -457,6 +393,7 @@ function GiftTable({ rows, statusLabel, onEdit, onDelete }: { rows: Row[]; statu
           );
         })}
       </ul>
+      <p className="rounded-b-sm border-t border-border bg-card px-4 py-3 text-sm sm:hidden">{totalLabel}</p>
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, matchesStatus, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, suggestLists, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, matchesStatus, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
 
 describe("hiding gifts from their recipient", () => {
   it("hides purchases meant for the viewer from lists and counts", () => {
@@ -69,18 +69,14 @@ describe("bought and wrapped badges", () => {
   });
 });
 
-describe("suggest to lists", () => {
+describe("suggested-to names and the table total", () => {
   const ideas = SAMPLE_GIFTS.filter((g) => g.kind === "wishlist");
-  it("counts ideas per person and keeps an unassigned bucket", () => {
-    const lists = suggestLists(ideas, {});
-    expect(lists.find((l) => l.name === "Mom")?.count).toBe(2);
-    expect(lists.at(-1)).toMatchObject({ name: null, count: 2 });
-  });
-  it("flags a list only when it has fewer ideas than its target", () => {
-    expect(suggestLists(ideas, { Mom: 3 }).find((l) => l.name === "Mom")?.below).toBe(true);
-    expect(suggestLists(ideas, { Mom: 2 }).find((l) => l.name === "Mom")?.below).toBe(false);
-  });
   it("carries older 'sent to' names over to 'suggest to'", () => {
     expect(migrateGift({ ...(ideas[0] as Gift), suggestTo: undefined as never, sentTo: "Aunt Kate" } as never).suggestTo).toBe("Aunt Kate");
+  });
+  it("counts only the gifts the viewer may see", () => {
+    const total = visibleGifts(SAMPLE_GIFTS, "Riley").filter((g) => g.kind === "purchase").length;
+    expect(total).toBe(SAMPLE_GIFTS.filter((g) => g.kind === "purchase" && g.recipient !== "Riley").length);
+    expect(total).toBeLessThan(SAMPLE_GIFTS.filter((g) => g.kind === "purchase").length);
   });
 });

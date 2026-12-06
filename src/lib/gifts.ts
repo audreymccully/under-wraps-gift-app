@@ -84,20 +84,6 @@ export function filterIdeas(ideas: Gift[], f: { recipient: string; suggestTo: st
   );
 }
 
-export type SuggestList = { name: string | null; count: number; target?: number; below: boolean };
-
-/** One entry per "Suggest to" person (plus null = not assigned yet), with counts and shared targets. */
-export function suggestLists(ideas: Gift[], targets: Record<string, number>): SuggestList[] {
-  const names = Array.from(new Set([...ideas.flatMap((g) => (g.suggestTo ? [g.suggestTo] : [])), ...Object.keys(targets)])).sort();
-  const lists: SuggestList[] = names.map((name) => {
-    const count = ideas.filter((g) => g.suggestTo === name).length;
-    const target = targets[name];
-    return { name, count, ...(target ? { target } : {}), below: target !== undefined && target > 0 && count < target };
-  });
-  lists.push({ name: null, count: ideas.filter((g) => !g.suggestTo).length, below: false });
-  return lists;
-}
-
 /** Turning Bought off also turns Wrapped off. */
 export function setBought(g: Gift, on: boolean): Gift {
   return { ...g, bought: on, wrapped: on ? g.wrapped : false };
@@ -133,9 +119,6 @@ export function migrateGift(raw: Gift & { status?: string; sentTo?: string }): G
   const wrapped = bought && (typeof raw.wrapped === "boolean" ? raw.wrapped : status === "wrapped");
   return { ...rest, bought, wrapped };
 }
-
-/** Made-up shared target for one sample list. */
-export const SAMPLE_TARGETS: Record<string, number> = { "Mother-in-law": 3 };
 
 export const SAMPLE_GIFTS: Gift[] = [
   { id: "w1", kind: "wishlist", name: "Linen apron", recipient: "Alex", from: "Alex", bought: false, wrapped: false, storage: "", link: "https://example.com/apron", price: 38, suggestTo: "Mother-in-law" },
