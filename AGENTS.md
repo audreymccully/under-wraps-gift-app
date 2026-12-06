@@ -38,3 +38,4 @@ use the editor.
 - Purchase status is two booleans (`bought`, `wrapped`) changed only via `setBought`/`setWrapped` in src/lib/gifts.ts; wrapped requires bought. Older saved data is upgraded by `migrateGift` on load.
 - Bought/Wrapped are edited as checkbox rows (`CheckRow` in src/routes/index.tsx), never toggle buttons: the whole 44px row is the tap target and Wrapped stays disabled until Bought is on.
 - Both tabs render through one `GiftTable` (table at `sm`+, tap-to-expand rows on phones) and share `FilterField` dropdowns, so layouts and filters stay consistent.
+- "Suggest to" lists (one person per wishlist idea) come from `suggestLists()` in src/lib/gifts.ts over visible ideas; targets are shared by both partners and saved by name in the gift store, so counts never leak hidden gifts.

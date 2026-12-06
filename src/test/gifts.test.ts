@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, matchesStatus, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, matchesStatus, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, suggestLists, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
 
 describe("hiding gifts from their recipient", () => {
   it("hides purchases meant for the viewer from lists and counts", () => {
@@ -34,11 +34,11 @@ describe("hiding gifts from their recipient", () => {
 describe("filtering gift ideas", () => {
   const ideas = SAMPLE_GIFTS.filter((g) => g.kind === "wishlist");
   it("filters by who the idea is for", () => {
-    expect(filterIdeas(ideas, { recipient: "Riley", sentTo: "all" }).map((g) => g.id)).toEqual(["w3", "w4"]);
+    expect(filterIdeas(ideas, { recipient: "Riley", suggestTo: "all" }).map((g) => g.id)).toEqual(["w3", "w4"]);
   });
   it("filters by who it was sent to, or not sent yet", () => {
-    expect(filterIdeas(ideas, { recipient: "all", sentTo: "Alex's mom" }).map((g) => g.id)).toEqual(["w3"]);
-    expect(filterIdeas(ideas, { recipient: "all", sentTo: "none" }).some((g) => g.sentTo)).toBe(false);
+    expect(filterIdeas(ideas, { recipient: "all", suggestTo: "Mom" }).map((g) => g.id)).toEqual(["w3", "w5"]);
+    expect(filterIdeas(ideas, { recipient: "all", suggestTo: "none" }).some((g) => g.suggestTo)).toBe(false);
   });
 });
 
@@ -66,5 +66,21 @@ describe("bought and wrapped badges", () => {
     expect(old("bought")).toMatchObject({ bought: true, wrapped: false });
     expect(old("idea")).toMatchObject({ bought: false, wrapped: false });
     expect("status" in old("idea")).toBe(false);
+  });
+});
+
+describe("suggest to lists", () => {
+  const ideas = SAMPLE_GIFTS.filter((g) => g.kind === "wishlist");
+  it("counts ideas per person and keeps an unassigned bucket", () => {
+    const lists = suggestLists(ideas, {});
+    expect(lists.find((l) => l.name === "Mom")?.count).toBe(2);
+    expect(lists.at(-1)).toMatchObject({ name: null, count: 2 });
+  });
+  it("flags a list only when it has fewer ideas than its target", () => {
+    expect(suggestLists(ideas, { Mom: 3 }).find((l) => l.name === "Mom")?.below).toBe(true);
+    expect(suggestLists(ideas, { Mom: 2 }).find((l) => l.name === "Mom")?.below).toBe(false);
+  });
+  it("carries older 'sent to' names over to 'suggest to'", () => {
+    expect(migrateGift({ ...(ideas[0] as Gift), suggestTo: undefined as never, sentTo: "Aunt Kate" } as never).suggestTo).toBe("Aunt Kate");
   });
 });

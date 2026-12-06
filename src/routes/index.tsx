@@ -21,6 +21,8 @@ import {
   type Gift,
   type Partner,
   type StatusFilter,
+  suggestLists,
+  type SuggestList,
 } from "@/lib/gifts";
 
 export const Route = createFileRoute("/")({
@@ -46,21 +48,85 @@ const field = "min-h-11 w-full rounded-sm border border-border bg-background px-
 const th = "px-4 py-3 text-left text-xs font-medium uppercase tracking-widest text-primary";
 const td = "px-4 py-4 align-top text-sm";
 
+function SuggestCards({ lists, selected, onSelect, onTarget }: {
+  lists: SuggestList[];
+  selected: string;
+  onSelect: (v: string) => void;
+  onTarget: (name: string, n: number) => void;
+}) {
+  const [editingTarget, setEditingTarget] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  return (
+    <section aria-label="Suggest to lists" className="mt-6">
+      <h2 className="text-xs font-medium uppercase tracking-widest text-primary">Suggest to lists</h2>
+      <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {lists.map((l) => {
+          const value = l.name ?? "none";
+          const label = l.name ?? "Not assigned yet";
+          const active = selected === value;
+          return (
+            <li key={value} className={`rounded-sm bg-card p-4 ${active ? "ring-1 ring-primary" : ""}`}>
+              <Button
+                variant="unstyled"
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelect(active ? "all" : value)}
+                className="flex min-h-11 w-full flex-col items-start justify-center p-0 text-left"
+              >
+                <span className="font-medium text-foreground">{label}</span>
+                <span className="text-sm text-foreground">
+                  {l.count} {l.count === 1 ? "idea" : "ideas"}{l.target ? ` of ${l.target}` : ""}
+                </span>
+              </Button>
+              {l.below && l.target && (
+                <p className="mt-2 border-l border-secondary pl-3 text-sm text-secondary">
+                  {l.target - l.count} more to go
+                </p>
+              )}
+              {l.name && (editingTarget === l.name ? (
+                <form
+                  className="mt-3 flex items-end gap-2"
+                  onSubmit={(e) => { e.preventDefault(); onTarget(l.name as string, Number(draft) || 0); setEditingTarget(null); }}
+                >
+                  <label className="flex flex-1 flex-col gap-1 text-sm font-medium">
+                    Target
+                    <input inputMode="numeric" className={field} value={draft} onChange={(e) => setDraft(e.target.value)} />
+                  </label>
+                  <Button variant="unstyled" type="submit" className={btnPrimary}>Save</Button>
+                </form>
+              ) : (
+                <Button
+                  variant="unstyled"
+                  type="button"
+                  className="mt-1 min-h-11 p-0 text-sm text-secondary underline underline-offset-4"
+                  onClick={() => { setEditingTarget(l.name); setDraft(l.target?.toString() ?? ""); }}
+                >
+                  {l.target ? "Change target" : "Set target"}
+                </Button>
+              ))}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function Index() {
-  const { gifts, setGifts, viewer, setViewer, ready } = useGiftStore();
+  const { gifts, setGifts, viewer, setViewer, ready, targets, setTarget } = useGiftStore();
   const [tab, setTab] = useState<Tab>("wishlist");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [recipient, setRecipient] = useState("all");
   const [ideaFor, setIdeaFor] = useState("all");
-  const [sentTo, setSentTo] = useState("all");
+  const [suggestTo, setSuggestTo] = useState("all");
   const [editing, setEditing] = useState<Gift | null>(null);
 
   // Privacy: everything below reads only from `seen`.
   const seen = useMemo(() => visibleGifts(gifts, viewer), [gifts, viewer]);
   const allIdeas = seen.filter((g) => g.kind === "wishlist");
-  const sentNames = Array.from(new Set(allIdeas.flatMap((g) => (g.sentTo ? [g.sentTo] : [])))).sort();
-  const ideas = filterIdeas(allIdeas.filter((g) => matchesSearch(g, query)), { recipient: ideaFor, sentTo })
+  const suggestNames = Array.from(new Set(allIdeas.flatMap((g) => (g.suggestTo ? [g.suggestTo] : [])))).sort();
+  const ideas = filterIdeas(allIdeas.filter((g) => matchesSearch(g, query)), { recipient: ideaFor, suggestTo })
     .sort((a, b) => FAMILY.indexOf(a.recipient as (typeof FAMILY)[number]) - FAMILY.indexOf(b.recipient as (typeof FAMILY)[number]));
   const purchases = seen.filter((g) => g.kind === "purchase");
   const recipients = Array.from(new Set(purchases.map((g) => g.recipient))).sort();
@@ -93,14 +159,14 @@ function Index() {
           forLabel: forViewer ? `${g.recipient} (you)` : g.recipient,
           badges: (
             <div className="flex flex-col items-start gap-2">
-              {g.sentTo && <Badge>Sent to {g.sentTo}</Badge>}
+              {g.suggestTo && <Badge>Suggest to {g.suggestTo}</Badge>}
               {!forViewer && buyer && <Badge on>{buyer === viewer ? "You're getting this" : `${buyer} is getting this`}</Badge>}
             </div>
           ),
           details: (
             <>
               <Detail label="Added by" value={g.from} />
-              <Detail label="Sent to" value={g.sentTo ?? "Not sent yet"} />
+              <Detail label="Suggest to" value={g.suggestTo ?? "Not assigned yet"} />
             </>
           ),
           action: !forViewer && !buyer ? (
@@ -177,6 +243,15 @@ function Index() {
         ))}
       </nav>
 
+      {tab === "wishlist" && (
+        <SuggestCards
+          lists={suggestLists(allIdeas, targets)}
+          selected={suggestTo}
+          onSelect={setSuggestTo}
+          onTarget={setTarget}
+        />
+      )}
+
       <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
         <FilterField label="Search">
           <input className={field} placeholder="Search gifts" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -189,11 +264,11 @@ function Index() {
                 {FAMILY.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </FilterField>
-            <FilterField label="Sent to">
-              <select className={field} value={sentTo} onChange={(e) => setSentTo(e.target.value)}>
+            <FilterField label="Suggest to">
+              <select className={field} value={suggestTo} onChange={(e) => setSuggestTo(e.target.value)}>
                 <option value="all">Anyone</option>
-                <option value="none">Not sent yet</option>
-                {sentNames.map((n) => <option key={n} value={n}>{n}</option>)}
+                <option value="none">Not assigned yet</option>
+                {suggestNames.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </FilterField>
           </>
@@ -222,7 +297,7 @@ function Index() {
         </div>
       )}
 
-      {editing && <GiftForm gift={editing} sentNames={sentNames} onSave={save} onCancel={() => setEditing(null)} />}
+      {editing && <GiftForm gift={editing} suggestNames={suggestNames} onSave={save} onCancel={() => setEditing(null)} />}
 
       <main className="mt-8">
         {!ready ? null : rows.length === 0 ? (
@@ -386,14 +461,14 @@ function GiftTable({ rows, statusLabel, onEdit, onDelete }: { rows: Row[]; statu
   );
 }
 
-function GiftForm({ gift, sentNames, onSave, onCancel }: { gift: Gift; sentNames: string[]; onSave: (g: Gift) => void; onCancel: () => void }) {
+function GiftForm({ gift, suggestNames, onSave, onCancel }: { gift: Gift; suggestNames: string[]; onSave: (g: Gift) => void; onCancel: () => void }) {
   const [g, setG] = useState(gift);
   const [price, setPrice] = useState(gift.price?.toString() ?? "");
   const isIdea = g.kind === "wishlist";
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const { price: _p, link: _l, sentTo: _s, notes: _n, ...rest } = g;
+    const { price: _p, link: _l, suggestTo: _s, notes: _n, ...rest } = g;
     const n = Number(price);
     onSave({
       ...rest,
@@ -401,7 +476,7 @@ function GiftForm({ gift, sentNames, onSave, onCancel }: { gift: Gift; sentNames
       recipient: g.recipient.trim(),
       ...(g.link?.trim() ? { link: g.link.trim() } : {}),
       ...(g.notes?.trim() ? { notes: g.notes.trim() } : {}),
-      ...(isIdea && g.sentTo?.trim() ? { sentTo: g.sentTo.trim() } : {}),
+      ...(isIdea && g.suggestTo?.trim() ? { suggestTo: g.suggestTo.trim() } : {}),
       ...(price.trim() && Number.isFinite(n) ? { price: n } : {}),
     });
   }
@@ -439,9 +514,9 @@ function GiftForm({ gift, sentNames, onSave, onCancel }: { gift: Gift; sentNames
         </div>
       )}
       {!isIdea && row("Storage spot", <input className={field} value={g.storage} onChange={(e) => setG({ ...g, storage: e.target.value })} />)}
-      {isIdea && row("Send to (optional)", (
-        <><input list="sent-names" className={field} placeholder="e.g. Alex's mom" value={g.sentTo ?? ""} onChange={(e) => setG({ ...g, sentTo: e.target.value })} />
-        <datalist id="sent-names">{sentNames.map((n) => <option key={n} value={n} />)}</datalist></>
+      {isIdea && row("Suggest to (optional)", (
+        <><input list="sent-names" className={field} placeholder="e.g. Mom, Mother-in-law, Cousin" value={g.suggestTo ?? ""} onChange={(e) => setG({ ...g, suggestTo: e.target.value })} />
+        <datalist id="sent-names">{suggestNames.map((n) => <option key={n} value={n} />)}</datalist></>
       ))}
       {row("Notes / details (optional)", <input className={field} placeholder="e.g. size M, dark green" value={g.notes ?? ""} onChange={(e) => setG({ ...g, notes: e.target.value })} />)}
       {row("Link (optional)", <input type="url" className={field} value={g.link ?? ""} onChange={(e) => setG({ ...g, link: e.target.value })} />)}

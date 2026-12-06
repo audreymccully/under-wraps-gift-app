@@ -31,8 +31,8 @@ export type Gift = {
   price?: number;
   /** For purchases made from a wishlist idea. Kept as a plain reference only. */
   sourceIdeaId?: string;
-  /** Wishlist only: one outside person this idea was sent to, e.g. "Alex's mom". */
-  sentTo?: string;
+  /** Wishlist only: one outside person this idea is suggested to, e.g. "Mom". */
+  suggestTo?: string;
 };
 
 /** Everything the viewer may see. Every list, search, filter and count must start from this. */
@@ -72,16 +72,30 @@ export function deleteGift(all: Gift[], id: string): Gift[] {
 export function matchesSearch(g: Gift, q: string): boolean {
   const t = q.trim().toLowerCase();
   if (!t) return true;
-  return [g.name, g.recipient, g.from, g.storage, g.sentTo ?? "", g.notes ?? ""].some((v) => v.toLowerCase().includes(t));
+  return [g.name, g.recipient, g.from, g.storage, g.suggestTo ?? "", g.notes ?? ""].some((v) => v.toLowerCase().includes(t));
 }
 
-/** Filter wishlist ideas. sentTo: "all", "none" (not sent yet) or a person's name. */
-export function filterIdeas(ideas: Gift[], f: { recipient: string; sentTo: string }): Gift[] {
+/** Filter wishlist ideas. suggestTo: "all", "none" (not assigned yet) or a person's name. */
+export function filterIdeas(ideas: Gift[], f: { recipient: string; suggestTo: string }): Gift[] {
   return ideas.filter(
     (g) =>
       (f.recipient === "all" || g.recipient === f.recipient) &&
-      (f.sentTo === "all" || (f.sentTo === "none" ? !g.sentTo : g.sentTo === f.sentTo)),
+      (f.suggestTo === "all" || (f.suggestTo === "none" ? !g.suggestTo : g.suggestTo === f.suggestTo)),
   );
+}
+
+export type SuggestList = { name: string | null; count: number; target?: number; below: boolean };
+
+/** One entry per "Suggest to" person (plus null = not assigned yet), with counts and shared targets. */
+export function suggestLists(ideas: Gift[], targets: Record<string, number>): SuggestList[] {
+  const names = Array.from(new Set([...ideas.flatMap((g) => (g.suggestTo ? [g.suggestTo] : [])), ...Object.keys(targets)])).sort();
+  const lists: SuggestList[] = names.map((name) => {
+    const count = ideas.filter((g) => g.suggestTo === name).length;
+    const target = targets[name];
+    return { name, count, ...(target ? { target } : {}), below: target !== undefined && target > 0 && count < target };
+  });
+  lists.push({ name: null, count: ideas.filter((g) => !g.suggestTo).length, below: false });
+  return lists;
 }
 
 /** Turning Bought off also turns Wrapped off. */
@@ -112,20 +126,24 @@ export function countStatuses(gifts: Gift[]): Record<StatusFilter, number> {
 }
 
 /** Bring older saved gifts (single "status") up to date. */
-export function migrateGift(raw: Gift & { status?: string }): Gift {
-  const { status, ...rest } = raw;
+export function migrateGift(raw: Gift & { status?: string; sentTo?: string }): Gift {
+  const { status, sentTo, ...rest } = raw;
+  if (sentTo && !rest.suggestTo) rest.suggestTo = sentTo;
   const bought = typeof raw.bought === "boolean" ? raw.bought : status === "bought" || status === "wrapped";
   const wrapped = bought && (typeof raw.wrapped === "boolean" ? raw.wrapped : status === "wrapped");
   return { ...rest, bought, wrapped };
 }
 
+/** Made-up shared target for one sample list. */
+export const SAMPLE_TARGETS: Record<string, number> = { "Mother-in-law": 3 };
+
 export const SAMPLE_GIFTS: Gift[] = [
-  { id: "w1", kind: "wishlist", name: "Linen apron", recipient: "Alex", from: "Alex", bought: false, wrapped: false, storage: "", link: "https://example.com/apron", price: 38 },
+  { id: "w1", kind: "wishlist", name: "Linen apron", recipient: "Alex", from: "Alex", bought: false, wrapped: false, storage: "", link: "https://example.com/apron", price: 38, suggestTo: "Mother-in-law" },
   { id: "w2", kind: "wishlist", name: "Hardcover atlas", recipient: "Alex", from: "Riley", bought: false, wrapped: false, storage: "", price: 45 },
-  { id: "w3", kind: "wishlist", name: "Wool walking socks", recipient: "Riley", from: "Riley", bought: false, wrapped: false, storage: "", notes: "Size M, dark green", link: "https://example.com/socks", price: 22, sentTo: "Alex's mom" },
+  { id: "w3", kind: "wishlist", name: "Wool walking socks", recipient: "Riley", from: "Riley", bought: false, wrapped: false, storage: "", notes: "Size M, dark green", link: "https://example.com/socks", price: 22, suggestTo: "Mom" },
   { id: "w4", kind: "wishlist", name: "Film camera", recipient: "Riley", from: "Alex", bought: false, wrapped: false, storage: "", price: 120 },
-  { id: "w5", kind: "wishlist", name: "Wooden train set", recipient: "Sam", from: "Alex", bought: false, wrapped: false, storage: "", price: 55 },
-  { id: "w6", kind: "wishlist", name: "Watercolor paints", recipient: "Mia", from: "Riley", bought: false, wrapped: false, storage: "", link: "https://example.com/paints", price: 18, sentTo: "Aunt Kate" },
+  { id: "w5", kind: "wishlist", name: "Wooden train set", recipient: "Sam", from: "Alex", bought: false, wrapped: false, storage: "", price: 55, suggestTo: "Mom" },
+  { id: "w6", kind: "wishlist", name: "Watercolor paints", recipient: "Mia", from: "Riley", bought: false, wrapped: false, storage: "", link: "https://example.com/paints", price: 18, suggestTo: "Cousin" },
   { id: "p1", kind: "purchase", name: "Hardcover atlas", recipient: "Alex", from: "Riley", bought: true, wrapped: true, storage: "Hall closet, top shelf", price: 45, sourceIdeaId: "w2" },
   { id: "p2", kind: "purchase", name: "Film camera", recipient: "Riley", from: "Alex", bought: true, wrapped: false, storage: "Garage, blue bin", price: 120, sourceIdeaId: "w4" },
   { id: "p3", kind: "purchase", name: "Scented candle set", recipient: "Grandma June", from: "Alex", bought: true, wrapped: true, storage: "Hall closet", price: 30 },
