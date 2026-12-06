@@ -103,7 +103,8 @@ describe("suggested-to names and the table total", () => {
 
 describe("sharing a suggest-to list", () => {
   const a: Gift = { id: "s1", kind: "wishlist", name: "Apron", recipient: "Riley", from: "Alex", bought: true, wrapped: true, storage: "Closet", price: 40, link: "https://x.test/a", notes: "green", suggestTo: "Mom" };
-  const b: Gift = { ...a, id: "s2", name: "Train", recipient: "Sam", link: undefined, notes: undefined };
+  const { link: _l, notes: _n, ...bare } = a;
+  const b: Gift = { ...bare, id: "s2", name: "Train", recipient: "Sam" };
   it("never includes price, storage, status or other details", () => {
     const t = buildShareText([a, b], { groupByFor: true, includeNotes: true });
     for (const bad of ["40", "Closet", "Bought", "Wrapped", "Alex", "Mom"]) expect(t).not.toContain(bad);
