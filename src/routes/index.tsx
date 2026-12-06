@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X } from "lucide-react";
+import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useGiftStore } from "@/hooks/use-gift-store";
@@ -264,17 +264,23 @@ function StatusBadges({ gift }: { gift: Gift }) {
   );
 }
 
-function StatusToggles({ gift, onChange }: { gift: Gift; onChange: (g: Gift) => void }) {
-  const toggle = (label: string, pressed: boolean, disabled: boolean, onClick: () => void) => (
-    <Button variant="unstyled" type="button" aria-pressed={pressed} disabled={disabled} onClick={onClick}
-      className={`min-h-11 rounded-sm border px-3 text-sm ${pressed ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground"}`}>
-      {label}: {pressed ? "on" : "off"}
-    </Button>
-  );
+function CheckRow({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={`Status of ${gift.name}`}>
-      {toggle("Bought", gift.bought, false, () => onChange(setBought(gift, !gift.bought)))}
-      {toggle("Wrapped", gift.wrapped, !gift.bought, () => onChange(setWrapped(gift, !gift.wrapped)))}
+    <label className={`flex min-h-11 touch-manipulation items-center gap-3 text-sm ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+      <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span aria-hidden className="grid size-5 shrink-0 place-content-center rounded-sm border border-primary bg-background text-primary-foreground peer-focus-visible:ring-1 peer-focus-visible:ring-ring peer-checked:bg-primary">
+        <Check className={`size-4 ${checked ? "opacity-100" : "opacity-0"}`} />
+      </span>
+      <span>{label}</span>
+    </label>
+  );
+}
+
+function StatusToggles({ gift, onChange }: { gift: Gift; onChange: (g: Gift) => void }) {
+  return (
+    <div className="flex flex-wrap gap-x-6 gap-y-1" role="group" aria-label={`Status of ${gift.name}`}>
+      <CheckRow label="Bought" checked={gift.bought} onChange={(on) => onChange(setBought(gift, on))} />
+      <CheckRow label="Wrapped" checked={gift.wrapped} disabled={!gift.bought} onChange={(on) => onChange(setWrapped(gift, on))} />
     </div>
   );
 }
