@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check } from "lucide-react";
+import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Ribbon, Tag, Star, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useGiftStore } from "@/hooks/use-gift-store";
@@ -85,6 +85,17 @@ function Index() {
     return { id: crypto.randomUUID(), kind: tab, name: "", recipient: "", from: viewer, bought: false, wrapped: false, storage: "" };
   }
 
+  function emptyMessage(): { icon: LucideIcon; text: string } {
+    if (tab === "wishlist") {
+      if (allIdeas.length === 0) return { icon: GiftIcon, text: "Add your first gift idea." };
+      if (suggestTo !== "all" && !query && ideaFor === "all") return { icon: GiftIcon, text: "No ideas for this person yet." };
+    } else {
+      if (purchases.length === 0) return { icon: Tag, text: "Nothing on the list yet." };
+      if (status === "wrapped") return { icon: Ribbon, text: "Nothing wrapped yet." };
+    }
+    return { icon: Star, text: "Nothing matches. Try another filter." };
+  }
+
   const rows: Row[] = tab === "wishlist"
     ? ideas.map((g) => {
         const claimedPurchase = purchases.find((p) => p.sourceIdeaId === g.id);
@@ -111,16 +122,16 @@ function Index() {
               type="button"
               className={btnOutline}
               onClick={() => {
-                if (confirm("Make this idea available again? Its gift will be removed from Gifts we're buying.")) {
+                if (confirm("Put this idea back for someone else? Its gift will be removed from Gifts we're buying.")) {
                   setGifts((all) => makeWishlistAvailable(all, g.id));
                 }
               }}
             >
-              Make available again
+              Put it back
             </Button>
           ) : (
             <Button variant="unstyled" type="button" className={btnOutline} onClick={() => setGifts((all) => buyFromWishlist(all, g.id, viewer, crypto.randomUUID()))}>
-              I'm getting this
+              <Star className="size-4" strokeWidth={1.5} /> I'm getting this
             </Button>
           ) : null,
         };
@@ -167,7 +178,7 @@ function Index() {
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="unstyled" className={iconBtn} aria-label="About the view as switch">
-                <Info className="size-5 text-gold" />
+                <Info className="size-5 text-primary" strokeWidth={1.5} />
               </Button>
             </PopoverTrigger>
             <PopoverContent className="rounded-sm border-border text-sm shadow-none">
@@ -179,7 +190,7 @@ function Index() {
       </header>
 
       <nav className="mt-6 grid grid-cols-2 border-b border-border sm:max-w-md" aria-label="Views">
-        {([["wishlist", "Gift ideas for us"], ["purchase", "Gifts we're buying"]] as const).map(([t, label]) => (
+        {([["wishlist", "Gift ideas for us", GiftIcon], ["purchase", "Gifts we're buying", Tag]] as const).map(([t, label, Icon]) => (
           <Button variant="unstyled"
             key={t}
             type="button"
@@ -187,7 +198,7 @@ function Index() {
             onClick={() => { setTab(t); setEditing(null); }}
             className={`min-h-11 border-b-2 px-2 text-sm font-medium ${tab === t ? "border-primary text-primary" : "border-transparent text-foreground"}`}
           >
-            {label}
+            <span className="inline-flex items-center gap-2"><Icon className="size-4" strokeWidth={1.5} />{label}</span>
           </Button>
         ))}
       </nav>
@@ -232,7 +243,7 @@ function Index() {
       {!editing && (
         <div className="mt-6">
           <Button variant="unstyled" type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => setEditing(newGift())}>
-            <Plus className="size-4" /> {tab === "wishlist" ? "Add an idea" : "Add a gift"}
+            <Plus className="size-4" /> {tab === "wishlist" ? "Add a gift idea" : "Add a gift"}
           </Button>
         </div>
       )}
@@ -241,7 +252,7 @@ function Index() {
 
       <main className="mt-8">
         {!ready ? null : rows.length === 0 ? (
-          <p className="text-sm">{tab === "wishlist" ? "No ideas match." : "No gifts match."}</p>
+          <EmptyState {...emptyMessage()} />
         ) : (
           <GiftTable
             rows={rows}
@@ -252,6 +263,15 @@ function Index() {
           />
         )}
       </main>
+    </div>
+  );
+}
+
+function EmptyState({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-sm border border-border bg-card px-6 py-12 text-center">
+      <Icon aria-hidden className="size-8 text-gold" strokeWidth={1.25} />
+      <p className="text-base">{text}</p>
     </div>
   );
 }
@@ -269,18 +289,18 @@ function FilterField({ label, children }: { label: string; children: ReactNode }
 
 function Badge({ on, children }: { on?: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center rounded-sm px-2 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
+    <span className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
       {children}
     </span>
   );
 }
 
 function StatusBadges({ gift }: { gift: Gift }) {
-  if (!gift.bought) return <Badge>Not bought</Badge>;
+  if (!gift.bought) return <Badge>Not bought yet</Badge>;
   return (
     <div className="flex flex-wrap gap-2">
-      <Badge on>Bought</Badge>
-      {gift.wrapped && <Badge on>Wrapped</Badge>}
+      <Badge on><Check className="size-3" strokeWidth={1.5} /> Bought</Badge>
+      {gift.wrapped && <Badge on><Ribbon className="size-3" strokeWidth={1.5} /> Wrapped</Badge>}
     </div>
   );
 }
@@ -475,7 +495,7 @@ function GiftForm({ gift, suggestNames, onSave, onCancel }: { gift: Gift; sugges
       {row("Price (optional)", <input inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} />)}
       <div className="flex gap-3">
         <Button variant="unstyled" type="submit" className={btnPrimary}>Save</Button>
-        <Button variant="unstyled" type="button" className={btnOutline} onClick={onCancel}>Cancel</Button>
+        <Button variant="unstyled" type="button" className={btnOutline} onClick={onCancel}>Never mind</Button>
       </div>
     </form>
   );
