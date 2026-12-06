@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Ribbon, Tag, Star, type LucideIcon } from "lucide-react";
+import { useMemo, useState, type FormEvent, type ReactNode, type SVGProps } from "react";
+import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useGiftStore } from "@/hooks/use-gift-store";
@@ -266,6 +266,19 @@ function Index() {
     </div>
   );
 }
+
+// Bow icon (🎀) drawn in lucide's line style; lucide has no bow.
+function Bow({ className, strokeWidth = 1.5, ...rest }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...rest}>
+      <path d="M10.5 10.5 4 6.5c-1.2-.7-2.5.2-2.5 1.5v5c0 1.3 1.3 2.2 2.5 1.5l6.5-4" />
+      <path d="M13.5 10.5 20 6.5c1.2-.7 2.5.2 2.5 1.5v5c0 1.3-1.3 2.2-2.5 1.5l-6.5-4" />
+      <rect x="10.5" y="9" width="3" height="4" rx="1" />
+      <path d="M11 13l-2.5 7M13 13l2.5 7" />
+    </svg>
+  );
+}
+const Ribbon = Bow as unknown as LucideIcon;
 
 function EmptyState({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   return (
