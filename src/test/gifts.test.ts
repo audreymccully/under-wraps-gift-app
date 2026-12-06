@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, matchesStatus, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
 
 describe("hiding gifts from their recipient", () => {
   it("hides purchases meant for the viewer from lists and counts", () => {
@@ -15,11 +15,31 @@ describe("hiding gifts from their recipient", () => {
     expect(visibleGifts(SAMPLE_GIFTS, "Alex").some((g) => g.id === "p2")).toBe(true);
   });
 
-  it("buying from a wishlist leaves the recipient's view unchanged", () => {
+  it("claiming a partner's idea stays hidden from them and visible only to the buyer", () => {
     const before = visibleGifts(SAMPLE_GIFTS, "Riley");
     const after = buyFromWishlist(SAMPLE_GIFTS, "w3", "Alex", "new1");
     expect(visibleGifts(after, "Riley")).toEqual(before);
-    expect(after.find((g) => g.id === "new1")).toMatchObject({ kind: "purchase", recipient: "Riley", from: "Alex", sourceIdeaId: "w3" });
+    expect(visibleGifts(after, "Alex").some((g) => g.id === "new1")).toBe(true);
+    expect(after.find((g) => g.id === "new1")).toMatchObject({ kind: "purchase", recipient: "Riley", from: "Alex", sourceIdeaId: "w3", bought: false, wrapped: false });
+  });
+
+  it("claiming a child's idea adds a not-bought gift for both partners", () => {
+    const after = buyFromWishlist(SAMPLE_GIFTS, "w6", "Alex", "new-mia");
+    for (const viewer of ["Alex", "Riley"] as const) {
+      expect(visibleGifts(after, viewer).find((g) => g.id === "new-mia")).toMatchObject({
+        kind: "purchase",
+        recipient: "Mia",
+        from: "Alex",
+        sourceIdeaId: "w6",
+        bought: false,
+        wrapped: false,
+      });
+    }
+  });
+
+  it("making an idea available removes only its purchase and keeps the idea", () => {
+    const claimed = buyFromWishlist(SAMPLE_GIFTS, "w6", "Alex", "new-mia");
+    expect(makeWishlistAvailable(claimed, "w6")).toEqual(SAMPLE_GIFTS);
   });
 
   it("editing or deleting the idea keeps the purchase", () => {

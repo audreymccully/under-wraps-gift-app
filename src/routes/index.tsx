@@ -15,6 +15,7 @@ import {
   setWrapped,
   deleteGift,
   filterIdeas,
+  makeWishlistAvailable,
   matchesSearch,
   updateGift,
   visibleGifts,
@@ -86,7 +87,8 @@ function Index() {
 
   const rows: Row[] = tab === "wishlist"
     ? ideas.map((g) => {
-        const buyer = purchases.find((p) => p.sourceIdeaId === g.id)?.from;
+        const claimedPurchase = purchases.find((p) => p.sourceIdeaId === g.id);
+        const buyer = claimedPurchase?.from;
         const forViewer = g.recipient === viewer;
         return {
           gift: g,
@@ -103,9 +105,22 @@ function Index() {
               <Detail label="Suggested to" value={g.suggestTo ?? "Not assigned yet"} />
             </>
           ),
-          action: !forViewer && !buyer ? (
+          action: !forViewer ? claimedPurchase ? (
+            <Button
+              variant="unstyled"
+              type="button"
+              className={btnOutline}
+              onClick={() => {
+                if (confirm("Make this idea available again? Its gift will be removed from Gifts we're buying.")) {
+                  setGifts((all) => makeWishlistAvailable(all, g.id));
+                }
+              }}
+            >
+              Make available again
+            </Button>
+          ) : (
             <Button variant="unstyled" type="button" className={btnOutline} onClick={() => setGifts((all) => buyFromWishlist(all, g.id, viewer, crypto.randomUUID()))}>
-              Buy this
+              I'm getting this
             </Button>
           ) : null,
         };

@@ -50,7 +50,7 @@ export function buyFromWishlist(all: Gift[], ideaId: string, buyer: Partner, new
     name: idea.name,
     recipient: idea.recipient,
     from: buyer,
-    bought: true,
+    bought: false,
     wrapped: false,
     storage: "",
     sourceIdeaId: idea.id,
@@ -59,6 +59,11 @@ export function buyFromWishlist(all: Gift[], ideaId: string, buyer: Partner, new
     ...(idea.notes ? { notes: idea.notes } : {}),
   };
   return [...all, purchase];
+}
+
+/** Remove a wishlist claim while leaving the original idea untouched. */
+export function makeWishlistAvailable(all: Gift[], ideaId: string): Gift[] {
+  return all.filter((g) => !(g.kind === "purchase" && g.sourceIdeaId === ideaId));
 }
 
 export function updateGift(all: Gift[], gift: Gift): Gift[] {
