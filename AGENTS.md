@@ -40,3 +40,4 @@ use the editor.
 - Both tabs render through one `GiftTable` (table at `sm`+, tap-to-expand rows on phones) and share `FilterField` dropdowns, so layouts and filters stay consistent.
 - Each wishlist idea names one suggested person in `suggestTo`, shown as the bare name (no "Suggest to" prefix) on the row; `GiftTable` renders one total row built from the rows it was given, so the number can only reflect gifts the viewer may see.
 - Icons are lucide line icons at strokeWidth 1.5 in Forest/Espresso (gold only on decorative empty-state icons); empty lists use `EmptyState` in src/routes/index.tsx so every tab shows one icon and one short line.
+- Shared list text comes only from `buildShareText` in src/lib/gifts.ts (name, link, recipient heading, optional notes) so price, storage, status and buyer can never leak; "sent" state is per person in `keepsake-sent-lists-v1` with a fingerprint for "Changed since sent".

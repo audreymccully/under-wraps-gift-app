@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
 
 describe("hiding gifts from their recipient", () => {
   it("hides purchases meant for the viewer from lists and counts", () => {
@@ -98,5 +98,25 @@ describe("suggested-to names and the table total", () => {
     const total = visibleGifts(SAMPLE_GIFTS, "Riley").filter((g) => g.kind === "purchase").length;
     expect(total).toBe(SAMPLE_GIFTS.filter((g) => g.kind === "purchase" && g.recipient !== "Riley").length);
     expect(total).toBeLessThan(SAMPLE_GIFTS.filter((g) => g.kind === "purchase").length);
+  });
+});
+
+describe("sharing a suggest-to list", () => {
+  const a: Gift = { id: "s1", kind: "wishlist", name: "Apron", recipient: "Riley", from: "Alex", bought: true, wrapped: true, storage: "Closet", price: 40, link: "https://x.test/a", notes: "green", suggestTo: "Mom" };
+  const b: Gift = { ...a, id: "s2", name: "Train", recipient: "Sam", link: undefined, notes: undefined };
+  it("never includes price, storage, status or other details", () => {
+    const t = buildShareText([a, b], { groupByFor: true, includeNotes: true });
+    for (const bad of ["40", "Closet", "Bought", "Wrapped", "Alex", "Mom"]) expect(t).not.toContain(bad);
+  });
+  it("groups by who it's for, with notes only when asked", () => {
+    expect(buildShareText([a, b], { groupByFor: true, includeNotes: false })).toBe("Ideas for Riley\n- Apron — https://x.test/a\n\nIdeas for Sam\n- Train");
+    expect(buildShareText([a], { groupByFor: false, includeNotes: true })).toBe("- Apron — https://x.test/a (notes: green)");
+  });
+  it("only takes ideas on that person's list", () => {
+    expect(suggestList([a, { ...b, suggestTo: "Cousin" }], "Mom").map((g) => g.id)).toEqual(["s1"]);
+  });
+  it("fingerprint changes when a shared field changes", () => {
+    expect(listFingerprint([a])).not.toBe(listFingerprint([{ ...a, name: "Apron 2" }]));
+    expect(listFingerprint([a])).toBe(listFingerprint([{ ...a, price: 99, bought: false }]));
   });
 });

@@ -138,3 +138,25 @@ export const SAMPLE_GIFTS: Gift[] = [
   { id: "p4", kind: "purchase", name: "Puzzle, 1000 pieces", recipient: "Uncle Theo", from: "Riley", bought: false, wrapped: false, storage: "" },
   { id: "p5", kind: "purchase", name: "Wooden train set", recipient: "Sam", from: "Alex", bought: true, wrapped: false, storage: "Under the bed", price: 55, sourceIdeaId: "w5" },
 ];
+
+/** Ideas on one "Suggest to" person's list, from the gifts the viewer may see. */
+export function suggestList(seen: Gift[], person: string): Gift[] {
+  return seen.filter((g) => g.kind === "wishlist" && g.suggestTo === person);
+}
+
+/** Copyable text: only gift name, link, optional "for" heading and optional notes. */
+export function buildShareText(ideas: Gift[], opts: { groupByFor: boolean; includeNotes: boolean }): string {
+  const line = (g: Gift) =>
+    `- ${g.name}${g.link ? ` — ${g.link}` : ""}${opts.includeNotes && g.notes ? ` (notes: ${g.notes})` : ""}`;
+  if (!opts.groupByFor) return ideas.map(line).join("\n");
+  const groups = new Map<string, Gift[]>();
+  for (const g of ideas) groups.set(g.recipient, [...(groups.get(g.recipient) ?? []), g]);
+  return Array.from(groups, ([who, list]) => `Ideas for ${who}\n${list.map(line).join("\n")}`).join("\n\n");
+}
+
+/** Changes when any shared field of a person's list changes, so we can say "Changed since sent". */
+export function listFingerprint(ideas: Gift[]): string {
+  return JSON.stringify(ideas.map((g) => [g.id, g.name, g.link ?? "", g.recipient, g.notes ?? ""]).sort());
+}
+
+export type SentLists = Record<string, { sentAt: string; fingerprint: string }>;

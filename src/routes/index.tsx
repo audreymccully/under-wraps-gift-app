@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode, type SVGProps } from "react";
-import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, type LucideIcon } from "lucide-react";
+import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, Send, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useGiftStore } from "@/hooks/use-gift-store";
@@ -18,6 +18,10 @@ import {
   makeWishlistAvailable,
   matchesSearch,
   updateGift,
+  buildShareText,
+  listFingerprint,
+  suggestList,
+  type SentLists,
   visibleGifts,
   type Gift,
   type Partner,
@@ -48,7 +52,7 @@ const th = "px-4 py-3 text-left text-xs font-medium uppercase tracking-widest te
 const td = "px-4 py-4 align-top text-sm";
 
 function Index() {
-  const { gifts, setGifts, viewer, setViewer, ready } = useGiftStore();
+  const { gifts, setGifts, viewer, setViewer, ready, sent, setSent } = useGiftStore();
   const [tab, setTab] = useState<Tab>("wishlist");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -240,6 +244,10 @@ function Index() {
         )}
       </div>
 
+      {tab === "wishlist" && suggestTo !== "all" && suggestTo !== "none" && (
+        <ListHeader key={suggestTo} person={suggestTo} ideas={suggestList(seen, suggestTo)} sent={sent} setSent={setSent} />
+      )}
+
       {!editing && (
         <div className="mt-6">
           <Button variant="unstyled" type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => setEditing(newGift())}>
@@ -264,6 +272,92 @@ function Index() {
         )}
       </main>
     </div>
+  );
+}
+
+function ListHeader({ person, ideas, sent, setSent }: { person: string; ideas: Gift[]; sent: SentLists; setSent: (fn: (s: SentLists) => SentLists) => void }) {
+  const [sharing, setSharing] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(ideas.map((g) => g.id)));
+  const [groupByFor, setGroupByFor] = useState(true);
+  const [includeNotes, setIncludeNotes] = useState(false);
+  const [copied, setCopied] = useState<"" | "ok" | "fail">("");
+  const record = sent[person];
+  const changed = record && record.fingerprint !== listFingerprint(ideas);
+  const text = buildShareText(ideas.filter((g) => picked.has(g.id)), { groupByFor, includeNotes });
+  const n = ideas.length;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("ok");
+    } catch {
+      setCopied("fail");
+    }
+  }
+  function markSent() {
+    setSent((s) => ({ ...s, [person]: { sentAt: new Date().toISOString(), fingerprint: listFingerprint(ideas) } }));
+    setSharing(false);
+    setCopied("");
+  }
+  function clearSent() {
+    setSent((s) => {
+      const { [person]: _drop, ...rest } = s;
+      return rest;
+    });
+  }
+
+  return (
+    <section className="mt-6 flex flex-col gap-4 rounded-sm border border-border bg-card p-4 sm:p-6" aria-label={`${person}'s list`}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+        <div className="min-w-0">
+          <h2 className="font-display text-2xl text-primary">{person}'s list</h2>
+          <p className="text-sm">{n} idea{n === 1 ? "" : "s"}</p>
+        </div>
+        {!sharing && (
+          <Button variant="unstyled" type="button" className={btnOutline} disabled={n === 0} onClick={() => setSharing(true)}>
+            <Send className="size-4" strokeWidth={1.5} /> Share list
+          </Button>
+        )}
+      </div>
+      {record && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <span className="inline-flex items-center gap-2">
+            <Check className="size-4 text-primary" strokeWidth={1.5} />
+            Sent to {person} on {new Date(record.sentAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+          </span>
+          {changed && <span className="rounded-sm bg-background px-2 py-1 text-xs font-medium">Changed since sent</span>}
+          <Button variant="unstyled" type="button" className="inline-flex min-h-11 items-center px-2 text-sm text-primary underline" onClick={clearSent}>Clear</Button>
+        </div>
+      )}
+      {sharing && (
+        <div className="flex flex-col gap-4 border-t border-border pt-4">
+          <fieldset className="flex flex-col">
+            <legend className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Include</legend>
+            {ideas.map((g) => (
+              <CheckRow key={g.id} label={`${g.name} (for ${g.recipient})`} checked={picked.has(g.id)}
+                onChange={(on) => { setCopied(""); setPicked((p) => { const s = new Set(p); if (on) s.add(g.id); else s.delete(g.id); return s; }); }} />
+            ))}
+          </fieldset>
+          <div className="flex flex-col">
+            <CheckRow label='Show "Gift for" headings' checked={groupByFor} onChange={(on) => { setCopied(""); setGroupByFor(on); }} />
+            <CheckRow label="Include notes (like color or size)" checked={includeNotes} onChange={(on) => { setCopied(""); setIncludeNotes(on); }} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-medium uppercase tracking-widest text-primary">Preview</span>
+            <pre aria-label="Preview of shared list" className="whitespace-pre-wrap break-words rounded-sm border border-border bg-background p-4 font-sans text-base">{text || "Pick at least one idea."}</pre>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="unstyled" type="button" className={btnPrimary} disabled={!text} onClick={copy}>Copy list</Button>
+            {copied === "ok" && (
+              <Button variant="unstyled" type="button" className={btnOutline} onClick={markSent}>Mark as sent</Button>
+            )}
+            <Button variant="unstyled" type="button" className={btnOutline} onClick={() => { setSharing(false); setCopied(""); }}>Never mind</Button>
+          </div>
+          {copied === "ok" && <p className="text-sm" role="status">Copied. Paste it into a message or email.</p>}
+          {copied === "fail" && <p className="text-sm" role="status">Couldn't copy. You can select the preview text instead.</p>}
+        </div>
+      )}
+    </section>
   );
 }
 
