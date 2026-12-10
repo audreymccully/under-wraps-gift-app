@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Add multiple custom purchase labels to the form and both list layouts.
+- [x] Add separate label filtering and search, preserving status and surprise privacy.
+- [x] Test label rules and verify saving, filtering, editing and reloading on phone and desktop.
+
 - [x] Add “I’m getting this” with partner privacy and shared children’s purchases.
 - [x] Add “Make available again” to remove a claim without deleting the idea.
 - [x] Run focused tests and verify both partners’ phone and desktop views.

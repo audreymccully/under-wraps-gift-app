@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Custom purchase labels are normalized by the pure gift helpers and filtered separately from status, using only visible purchases, so packing filters cannot expose surprises.
 - Data lives only in browser localStorage via src/hooks/use-gift-store.ts; no backend in version one (portfolio demo with made-up data).
 - Every list, search, filter and count reads from `visibleGifts()` in src/lib/gifts.ts, so gifts for the viewing partner can never leak into what they see.
 - Buying from a wishlist creates a separate "purchase" copy with `sourceIdeaId`; never mutate the idea, so edits/deletes can't erase or reveal purchases.

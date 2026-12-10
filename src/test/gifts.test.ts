@@ -1,5 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesSearch, matchesLabel, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+
+describe("custom purchase labels", () => {
+  const gift: Gift = { id: "labels", kind: "purchase", name: "Travel gift", recipient: "Sam", from: "Alex", bought: true, wrapped: false, storage: "", labels: ["pack for NJ trip", "fragile"] };
+  it("supports multiple labels and removes blanks and duplicate spelling", () => {
+    expect(normalizeLabels([" pack for NJ trip ", "fragile", "", "FRAGILE"])).toEqual(["pack for NJ trip", "fragile"]);
+  });
+  it("filters a custom label independently of Bought and Wrapped", () => {
+    expect([gift, { ...gift, id: "not-bought", bought: false }, { ...gift, id: "other", labels: ["stocking stuffer"] }].filter((g) => matchesLabel(g, "pack for NJ trip") && matchesStatus(g, "bought")).map((g) => g.id)).toEqual(["labels"]);
+    expect(matchesLabel(gift, "fragile")).toBe(true);
+    expect(matchesLabel(gift, "bought")).toBe(false);
+  });
+  it("searches purchase labels, but not wishlist labels", () => {
+    expect(matchesSearch(gift, "NJ TRIP")).toBe(true);
+    expect(matchesSearch({ ...gift, kind: "wishlist" }, "NJ TRIP")).toBe(false);
+    expect(matchesLabel({ ...gift, kind: "wishlist" }, "fragile")).toBe(false);
+  });
+  it("keeps hidden purchase labels out of filter options and counts", () => {
+    const hidden = { ...gift, id: "hidden", recipient: "Alex", labels: ["secret surprise"] };
+    const seen = visibleGifts([gift, hidden], "Alex");
+    expect(purchaseLabels(seen)).toEqual(["fragile", "pack for NJ trip"]);
+    expect(seen.filter((g) => matchesLabel(g, "secret surprise"))).toHaveLength(0);
+  });
+  it("carries saved labels forward and supports older gifts with none", () => {
+    expect(migrateGift(gift).labels).toEqual(["pack for NJ trip", "fragile"]);
+    const { labels: _labels, ...old } = gift;
+    expect(purchaseLabels([migrateGift(old)])).toEqual([]);
+    expect(matchesLabel(old, "")).toBe(true);
+  });
+  it("never includes custom labels in shared text", () => {
+    expect(buildShareText([gift], { groupByFor: true, includeNotes: true })).toBe("Ideas for Sam\n- Travel gift");
+  });
+});
 
 describe("hiding gifts from their recipient", () => {
   it("hides purchases meant for the viewer from lists and counts", () => {

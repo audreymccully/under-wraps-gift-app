@@ -11,6 +11,9 @@ import {
   buyFromWishlist,
   countStatuses,
   matchesStatus,
+  matchesLabel,
+  normalizeLabels,
+  purchaseLabels,
   setBought,
   setWrapped,
   deleteGift,
@@ -57,6 +60,7 @@ function Index() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [recipient, setRecipient] = useState("all");
+  const [label, setLabel] = useState("");
   const [ideaFor, setIdeaFor] = useState("all");
   const [suggestTo, setSuggestTo] = useState("all");
   const [editing, setEditing] = useState<Gift | null>(null);
@@ -68,12 +72,15 @@ function Index() {
   const ideas = filterIdeas(allIdeas.filter((g) => matchesSearch(g, query)), { recipient: ideaFor, suggestTo })
     .sort((a, b) => FAMILY.indexOf(a.recipient as (typeof FAMILY)[number]) - FAMILY.indexOf(b.recipient as (typeof FAMILY)[number]));
   const purchases = seen.filter((g) => g.kind === "purchase");
+  const labelNames = purchaseLabels(purchases);
+  const activeLabel = labelNames.some((name) => name === label) ? label : "";
   const recipients = Array.from(new Set(purchases.map((g) => g.recipient))).sort();
   const searched = purchases.filter(
     (g) => matchesSearch(g, query) && (recipient === "all" || g.recipient === recipient),
   );
-  const counts = countStatuses(searched);
-  const shown = searched.filter((g) => matchesStatus(g, status));
+  const labeled = searched.filter((g) => matchesLabel(g, activeLabel));
+  const counts = countStatuses(labeled);
+  const shown = labeled.filter((g) => matchesStatus(g, status));
 
   function save(g: Gift) {
     setGifts((all) => (all.some((x) => x.id === g.id) ? updateGift(all, g) : [...all, g]));
@@ -207,7 +214,7 @@ function Index() {
         ))}
       </nav>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
+      <div className={`mt-6 grid gap-4 sm:items-end ${tab === "wishlist" ? "sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]" : "sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"}`}>
         <FilterField label="Search">
           <input className={field} placeholder="Search gifts" value={query} onChange={(e) => setQuery(e.target.value)} />
         </FilterField>
@@ -238,6 +245,12 @@ function Index() {
               <select className={field} value={recipient} onChange={(e) => setRecipient(e.target.value)}>
                 <option value="all">All recipients</option>
                 {recipients.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </FilterField>
+            <FilterField label="Label">
+              <select className={field} value={activeLabel} onChange={(e) => setLabel(e.target.value)}>
+                <option value="">All labels</option>
+                {labelNames.map((name) => <option key={name} value={name}>{name} ({searched.filter((g) => matchesStatus(g, status) && matchesLabel(g, name)).length})</option>)}
               </select>
             </FilterField>
           </>
@@ -412,6 +425,15 @@ function StatusBadges({ gift }: { gift: Gift }) {
   );
 }
 
+function LabelBadges({ gift }: { gift: Gift }) {
+  if (gift.kind !== "purchase" || !gift.labels?.length) return null;
+  return (
+    <span className="flex max-w-full flex-wrap gap-2">
+      {gift.labels.map((label) => <span key={label} className="max-w-full break-words rounded-sm border border-border px-2 py-1 text-xs text-foreground">{label}</span>)}
+    </span>
+  );
+}
+
 function CheckRow({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className={`flex min-h-11 touch-manipulation items-center gap-3 text-sm ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
@@ -485,6 +507,7 @@ function GiftTable({ rows, statusLabel, totalLabel, onEdit, onDelete }: { rows: 
             <tr key={r.gift.id}>
               <td className={td}>
                 <p className="font-medium">{r.gift.name}</p>
+                <LabelBadges gift={r.gift} />
                 <PriceLink gift={r.gift} />
                 {r.gift.kind === "purchase" && r.gift.storage && <p className="text-sm">Stored: {r.gift.storage}</p>}
               </td>
@@ -519,6 +542,7 @@ function GiftTable({ rows, statusLabel, totalLabel, onEdit, onDelete }: { rows: 
                   <span className="shrink-0 text-sm">{r.forLabel}</span>
                 </span>
                 {r.badges}
+                <LabelBadges gift={r.gift} />
               </Button>
               {isOpen && (
                 <div className="flex flex-col gap-4 px-4 pb-4">
@@ -543,11 +567,12 @@ function GiftTable({ rows, statusLabel, totalLabel, onEdit, onDelete }: { rows: 
 function GiftForm({ gift, suggestNames, onSave, onCancel }: { gift: Gift; suggestNames: string[]; onSave: (g: Gift) => void; onCancel: () => void }) {
   const [g, setG] = useState(gift);
   const [price, setPrice] = useState(gift.price?.toString() ?? "");
+  const [labels, setLabels] = useState((gift.labels ?? []).join(", "));
   const isIdea = g.kind === "wishlist";
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const { price: _p, link: _l, suggestTo: _s, notes: _n, ...rest } = g;
+    const { price: _p, link: _l, suggestTo: _s, notes: _n, labels: _labels, ...rest } = g;
     const n = Number(price);
     onSave({
       ...rest,
@@ -555,6 +580,7 @@ function GiftForm({ gift, suggestNames, onSave, onCancel }: { gift: Gift; sugges
       recipient: g.recipient.trim(),
       ...(g.link?.trim() ? { link: g.link.trim() } : {}),
       ...(g.notes?.trim() ? { notes: g.notes.trim() } : {}),
+      ...(!isIdea ? { labels: normalizeLabels(labels.split(",")) } : {}),
       ...(isIdea && g.suggestTo?.trim() ? { suggestTo: g.suggestTo.trim() } : {}),
       ...(price.trim() && Number.isFinite(n) ? { price: n } : {}),
     });
@@ -593,6 +619,7 @@ function GiftForm({ gift, suggestNames, onSave, onCancel }: { gift: Gift; sugges
         </div>
       )}
       {!isIdea && row("Storage spot", <input className={field} value={g.storage} onChange={(e) => setG({ ...g, storage: e.target.value })} />)}
+      {!isIdea && row("Labels (optional, separated by commas)", <input className={field} placeholder="e.g. pack for NJ trip, fragile" value={labels} onChange={(e) => setLabels(e.target.value)} />)}
       {isIdea && row("Suggest to (optional)", (
         <><input list="sent-names" className={field} placeholder="e.g. Mom, Mother-in-law, Cousin" value={g.suggestTo ?? ""} onChange={(e) => setG({ ...g, suggestTo: e.target.value })} />
         <datalist id="sent-names">{suggestNames.map((n) => <option key={n} value={n} />)}</datalist></>

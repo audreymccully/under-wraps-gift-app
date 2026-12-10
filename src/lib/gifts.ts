@@ -26,6 +26,8 @@ export type Gift = {
   wrapped: boolean;
   /** Optional details such as color or size. */
   notes?: string;
+  /** Custom packing/occasion labels, for purchases only. */
+  labels?: string[];
   storage: string;
   link?: string;
   price?: number;
@@ -77,7 +79,28 @@ export function deleteGift(all: Gift[], id: string): Gift[] {
 export function matchesSearch(g: Gift, q: string): boolean {
   const t = q.trim().toLowerCase();
   if (!t) return true;
-  return [g.name, g.recipient, g.from, g.storage, g.suggestTo ?? "", g.notes ?? ""].some((v) => v.toLowerCase().includes(t));
+  return [g.name, g.recipient, g.from, g.storage, g.suggestTo ?? "", g.notes ?? "", ...(g.kind === "purchase" ? g.labels ?? [] : [])].some((v) => v.toLowerCase().includes(t));
+}
+
+/** Trim and deduplicate custom labels while retaining the first spelling. */
+export function normalizeLabels(labels: string[]): string[] {
+  const seen = new Set<string>();
+  return labels.map((label) => label.trim()).filter((label) => {
+    const key = label.toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function matchesLabel(g: Gift, label: string): boolean {
+  return !label || (g.kind === "purchase" && (g.labels ?? []).some((value) => value.toLowerCase() === label.toLowerCase()));
+}
+
+/** Call only with visible purchases, never the unfiltered store. */
+export function purchaseLabels(purchases: Gift[]): string[] {
+  return normalizeLabels(purchases.filter((g) => g.kind === "purchase").flatMap((g) => g.labels ?? []))
+    .sort((a, b) => a.localeCompare(b));
 }
 
 /** Filter wishlist ideas. suggestTo: "all", "none" (not assigned yet) or a person's name. */
@@ -118,11 +141,11 @@ export function countStatuses(gifts: Gift[]): Record<StatusFilter, number> {
 
 /** Bring older saved gifts (single "status") up to date. */
 export function migrateGift(raw: Gift & { status?: string; sentTo?: string }): Gift {
-  const { status, sentTo, ...rest } = raw;
+  const { status, sentTo, labels, ...rest } = raw;
   if (sentTo && !rest.suggestTo) rest.suggestTo = sentTo;
   const bought = typeof raw.bought === "boolean" ? raw.bought : status === "bought" || status === "wrapped";
   const wrapped = bought && (typeof raw.wrapped === "boolean" ? raw.wrapped : status === "wrapped");
-  return { ...rest, bought, wrapped };
+  return { ...rest, bought, wrapped, ...(raw.kind === "purchase" && Array.isArray(labels) ? { labels: normalizeLabels(labels.filter((label): label is string => typeof label === "string")) } : {}) };
 }
 
 export const SAMPLE_GIFTS: Gift[] = [
@@ -134,8 +157,8 @@ export const SAMPLE_GIFTS: Gift[] = [
   { id: "w6", kind: "wishlist", name: "Watercolor paints", recipient: "Mia", from: "Riley", bought: false, wrapped: false, storage: "", link: "https://example.com/paints", price: 18, suggestTo: "Cousin" },
   { id: "p1", kind: "purchase", name: "Hardcover atlas", recipient: "Alex", from: "Riley", bought: true, wrapped: true, storage: "Hall closet, top shelf", price: 45, sourceIdeaId: "w2" },
   { id: "p2", kind: "purchase", name: "Film camera", recipient: "Riley", from: "Alex", bought: true, wrapped: false, storage: "Garage, blue bin", price: 120, sourceIdeaId: "w4" },
-  { id: "p3", kind: "purchase", name: "Scented candle set", recipient: "Grandma June", from: "Alex", bought: true, wrapped: true, storage: "Hall closet", price: 30 },
-  { id: "p4", kind: "purchase", name: "Puzzle, 1000 pieces", recipient: "Uncle Theo", from: "Riley", bought: false, wrapped: false, storage: "" },
+  { id: "p3", kind: "purchase", name: "Scented candle set", recipient: "Grandma June", from: "Alex", bought: true, wrapped: true, storage: "Hall closet", price: 30, labels: ["pack for NJ trip", "fragile"] },
+  { id: "p4", kind: "purchase", name: "Puzzle, 1000 pieces", recipient: "Uncle Theo", from: "Riley", bought: false, wrapped: false, storage: "", labels: ["pack for NJ trip"] },
   { id: "p5", kind: "purchase", name: "Wooden train set", recipient: "Sam", from: "Alex", bought: true, wrapped: false, storage: "Under the bed", price: 55, sourceIdeaId: "w5" },
 ];
 
