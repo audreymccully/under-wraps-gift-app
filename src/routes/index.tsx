@@ -207,7 +207,7 @@ function Index() {
             type="button"
             aria-pressed={tab === t}
             onClick={() => { setTab(t); setEditing(null); }}
-            className={`min-h-11 border-b-2 px-2 text-sm font-medium ${tab === t ? "border-primary text-primary" : "border-transparent text-foreground"}`}
+            className={`min-h-11 rounded-none border-b-2 px-2 text-sm font-medium ${tab === t ? "border-primary text-primary" : "border-transparent text-foreground"}`}
           >
             <span className="inline-flex items-center gap-2"><Icon className="size-4" strokeWidth={1.5} />{label}</span>
           </Button>
