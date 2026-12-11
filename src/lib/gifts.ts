@@ -97,19 +97,31 @@ export function matchesLabel(g: Gift, label: string): boolean {
   return !label || (g.kind === "purchase" && (g.labels ?? []).some((value) => value.toLowerCase() === label.toLowerCase()));
 }
 
+export function matchesLabels(g: Gift, labels: string[]): boolean {
+  return labels.length === 0 || labels.some((label) => matchesLabel(g, label));
+}
+
+export function matchesRecipients(g: Gift, recipients: string[]): boolean {
+  return recipients.length === 0 || recipients.includes(g.recipient);
+}
+
 /** Call only with visible purchases, never the unfiltered store. */
 export function purchaseLabels(purchases: Gift[]): string[] {
   return normalizeLabels(purchases.filter((g) => g.kind === "purchase").flatMap((g) => g.labels ?? []))
     .sort((a, b) => a.localeCompare(b));
 }
 
-/** Filter wishlist ideas. suggestTo: "all", "none" (not assigned yet) or a person's name. */
-export function filterIdeas(ideas: Gift[], f: { recipient: string; suggestTo: string }): Gift[] {
-  return ideas.filter(
-    (g) =>
-      (f.recipient === "all" || g.recipient === f.recipient) &&
-      (f.suggestTo === "all" || (f.suggestTo === "none" ? !g.suggestTo : g.suggestTo === f.suggestTo)),
-  );
+/** Filter wishlist ideas by one or multiple recipients and suggested-to values ("none" = not assigned yet). */
+export function filterIdeas(ideas: Gift[], f: { recipient: string | string[]; suggestTo: string | string[] }): Gift[] {
+  return ideas.filter((g) => {
+    const okRecipient = Array.isArray(f.recipient)
+      ? f.recipient.length === 0 || f.recipient.includes(g.recipient)
+      : f.recipient === "all" || g.recipient === f.recipient;
+    const okSuggest = Array.isArray(f.suggestTo)
+      ? f.suggestTo.length === 0 || f.suggestTo.some((s) => (s === "none" ? !g.suggestTo : g.suggestTo === s))
+      : f.suggestTo === "all" || (f.suggestTo === "none" ? !g.suggestTo : g.suggestTo === f.suggestTo);
+    return okRecipient && okSuggest;
+  });
 }
 
 /** Turning Bought off also turns Wrapped off. */
@@ -128,6 +140,10 @@ export function matchesStatus(g: Gift, f: StatusFilter): boolean {
   if (f === "not-bought") return !g.bought;
   if (f === "bought") return g.bought;
   return g.wrapped;
+}
+
+export function matchesStatuses(g: Gift, statuses: StatusFilter[]): boolean {
+  return statuses.length === 0 || statuses.some((s) => matchesStatus(g, s));
 }
 
 export function countStatuses(gifts: Gift[]): Record<StatusFilter, number> {

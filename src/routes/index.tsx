@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode, type SVGProps } from "react";
-import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, Send, type LucideIcon } from "lucide-react";
+import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, Send, ChevronDown, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useGiftStore } from "@/hooks/use-gift-store";
@@ -10,8 +10,10 @@ import {
   STATUS_FILTERS,
   buyFromWishlist,
   countStatuses,
-  matchesStatus,
+  matchesStatuses,
   matchesLabel,
+  matchesLabels,
+  matchesRecipients,
   normalizeLabels,
   purchaseLabels,
   setBought,
@@ -58,29 +60,32 @@ function Index() {
   const { gifts, setGifts, viewer, setViewer, ready, sent, setSent } = useGiftStore();
   const [tab, setTab] = useState<Tab>("wishlist");
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [recipient, setRecipient] = useState("all");
-  const [label, setLabel] = useState("");
-  const [ideaFor, setIdeaFor] = useState("all");
-  const [suggestTo, setSuggestTo] = useState("all");
+  const [statuses, setStatuses] = useState<StatusFilter[]>([]);
+  const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
+  const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
+  const [ideaFor, setIdeaFor] = useState<string[]>([]);
+  const [suggestTo, setSuggestTo] = useState<string[]>([]);
   const [editing, setEditing] = useState<Gift | null>(null);
 
   // Privacy: everything below reads only from `seen`.
   const seen = useMemo(() => visibleGifts(gifts, viewer), [gifts, viewer]);
   const allIdeas = seen.filter((g) => g.kind === "wishlist");
   const suggestNames = Array.from(new Set(allIdeas.flatMap((g) => (g.suggestTo ? [g.suggestTo] : [])))).sort();
-  const ideas = filterIdeas(allIdeas.filter((g) => matchesSearch(g, query)), { recipient: ideaFor, suggestTo })
+  const activeSuggestTo = suggestTo.filter((s) => s === "none" || suggestNames.includes(s));
+  const sharedPerson = activeSuggestTo.length === 1 && activeSuggestTo[0] !== "none" ? activeSuggestTo[0] ?? null : null;
+  const ideas = filterIdeas(allIdeas.filter((g) => matchesSearch(g, query)), { recipient: ideaFor, suggestTo: activeSuggestTo })
     .sort((a, b) => FAMILY.indexOf(a.recipient as (typeof FAMILY)[number]) - FAMILY.indexOf(b.recipient as (typeof FAMILY)[number]));
   const purchases = seen.filter((g) => g.kind === "purchase");
   const labelNames = purchaseLabels(purchases);
-  const activeLabel = labelNames.some((name) => name === label) ? label : "";
+  const activeLabels = selectedLabels.filter((name) => labelNames.includes(name));
   const recipients = Array.from(new Set(purchases.map((g) => g.recipient))).sort();
+  const activeRecipients = selectedRecipients.filter((r) => recipients.includes(r));
   const searched = purchases.filter(
-    (g) => matchesSearch(g, query) && (recipient === "all" || g.recipient === recipient),
+    (g) => matchesSearch(g, query) && matchesRecipients(g, activeRecipients),
   );
-  const labeled = searched.filter((g) => matchesLabel(g, activeLabel));
+  const labeled = searched.filter((g) => matchesLabels(g, activeLabels));
   const counts = countStatuses(labeled);
-  const shown = labeled.filter((g) => matchesStatus(g, status));
+  const shown = labeled.filter((g) => matchesStatuses(g, statuses));
 
   function save(g: Gift) {
     setGifts((all) => (all.some((x) => x.id === g.id) ? updateGift(all, g) : [...all, g]));
@@ -99,10 +104,10 @@ function Index() {
   function emptyMessage(): { icon: LucideIcon; text: string } {
     if (tab === "wishlist") {
       if (allIdeas.length === 0) return { icon: GiftIcon, text: "Add your first gift idea." };
-      if (suggestTo !== "all" && !query && ideaFor === "all") return { icon: GiftIcon, text: "No ideas for this person yet." };
+      if (sharedPerson && !query && ideaFor.length === 0) return { icon: GiftIcon, text: "No ideas for this person yet." };
     } else {
       if (purchases.length === 0) return { icon: Tag, text: "Nothing on the list yet." };
-      if (status === "wrapped") return { icon: Ribbon, text: "Nothing wrapped yet." };
+      if (statuses.length === 1 && statuses[0] === "wrapped") return { icon: Ribbon, text: "Nothing wrapped yet." };
     }
     return { icon: Star, text: "Nothing matches. Try another filter." };
   }
@@ -222,45 +227,54 @@ function Index() {
         </FilterField>
         {tab === "wishlist" ? (
           <>
-            <FilterField label="For">
-              <select className={field} value={ideaFor} onChange={(e) => setIdeaFor(e.target.value)}>
-                <option value="all">Everyone</option>
-                {FAMILY.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
-            </FilterField>
-            <FilterField label="Suggest to">
-              <select className={field} value={suggestTo} onChange={(e) => setSuggestTo(e.target.value)}>
-                <option value="all">Anyone</option>
-                <option value="none">Not assigned yet</option>
-                {suggestNames.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </FilterField>
+            <CheckboxFilter
+              label="For"
+              allLabel="Everyone"
+              options={FAMILY.map((p) => ({ value: p, label: p === viewer ? `${p} (you)` : p }))}
+              selected={ideaFor}
+              onChange={setIdeaFor}
+            />
+            <CheckboxFilter
+              label="Suggest to"
+              allLabel="Anyone"
+              options={[{ value: "none", label: "Not assigned yet" }, ...suggestNames.map((n) => ({ value: n, label: n }))]}
+              selected={activeSuggestTo}
+              onChange={setSuggestTo}
+            />
           </>
         ) : (
           <>
-            <FilterField label="Status">
-              <select className={field} value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
-                {STATUS_FILTERS.map(([v, l]) => <option key={v} value={v}>{l} ({counts[v]})</option>)}
-              </select>
-            </FilterField>
-            <FilterField label="Recipient">
-              <select className={field} value={recipient} onChange={(e) => setRecipient(e.target.value)}>
-                <option value="all">All recipients</option>
-                {recipients.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
-            </FilterField>
-            <FilterField label="Label">
-              <select className={field} value={activeLabel} onChange={(e) => setLabel(e.target.value)}>
-                <option value="">All labels</option>
-                {labelNames.map((name) => <option key={name} value={name}>{name} ({searched.filter((g) => matchesStatus(g, status) && matchesLabel(g, name)).length})</option>)}
-              </select>
-            </FilterField>
+            <CheckboxFilter
+              label="Status"
+              allLabel={`All (${counts.all})`}
+              options={STATUS_FILTERS.filter(([v]) => v !== "all").map(([v, l]) => ({ value: v, label: l, count: counts[v] }))}
+              selected={statuses}
+              onChange={(next) => setStatuses(next as StatusFilter[])}
+            />
+            <CheckboxFilter
+              label="Recipient"
+              allLabel="All recipients"
+              options={recipients.map((r) => ({ value: r, label: r }))}
+              selected={activeRecipients}
+              onChange={setSelectedRecipients}
+            />
+            <CheckboxFilter
+              label="Label"
+              allLabel="All labels"
+              options={labelNames.map((name) => ({
+                value: name,
+                label: name,
+                count: searched.filter((g) => matchesStatuses(g, statuses) && matchesLabel(g, name)).length,
+              }))}
+              selected={activeLabels}
+              onChange={setSelectedLabels}
+            />
           </>
         )}
       </div>
 
-      {tab === "wishlist" && suggestTo !== "all" && suggestTo !== "none" && (
-        <ListHeader key={suggestTo} person={suggestTo} ideas={suggestList(seen, suggestTo)} sent={sent} setSent={setSent} />
+      {tab === "wishlist" && sharedPerson && (
+        <ListHeader key={sharedPerson} person={sharedPerson} ideas={suggestList(seen, sharedPerson)} sent={sent} setSent={setSent} />
       )}
 
       {!editing && (
@@ -407,6 +421,49 @@ function FilterField({ label, children }: { label: string; children: ReactNode }
       {label}
       <span className="normal-case tracking-normal">{children}</span>
     </label>
+  );
+}
+
+type FilterOption = { value: string; label: string; count?: number };
+
+function CheckboxFilter({ label, allLabel, options, selected, onChange }: { label: string; allLabel: string; options: FilterOption[]; selected: string[]; onChange: (next: string[]) => void }) {
+  const picked = options.filter((o) => selected.includes(o.value));
+  const summary = picked.length === 0 ? allLabel : picked.length <= 2 ? picked.map((o) => o.label).join(", ") : `${picked.length} selected`;
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-medium uppercase tracking-widest">{label}</span>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="unstyled" type="button" aria-label={`${label}: ${summary}`} className={`${field} flex items-center justify-between gap-2 text-left font-normal`}>
+            <span className="truncate">{summary}</span>
+            <ChevronDown className="size-4 shrink-0 text-primary" strokeWidth={1.5} />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-64 rounded-lg border-border bg-background p-3 shadow-none">
+          {options.length === 0 ? (
+            <p className="py-2 text-sm text-muted-foreground">No options yet.</p>
+          ) : (
+            <div className="flex max-h-64 flex-col overflow-y-auto">
+              {options.map((o) => (
+                <CheckRow
+                  key={o.value}
+                  label={o.count !== undefined ? `${o.label} (${o.count})` : o.label}
+                  checked={selected.includes(o.value)}
+                  onChange={(on) => onChange(on ? [...selected, o.value] : selected.filter((v) => v !== o.value))}
+                />
+              ))}
+            </div>
+          )}
+          {selected.length > 0 && (
+            <div className="mt-2 border-t border-border pt-2">
+              <Button variant="unstyled" type="button" className="min-h-11 w-full justify-start px-1 text-sm text-primary underline" onClick={() => onChange([])}>
+                Show all
+              </Button>
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }
 

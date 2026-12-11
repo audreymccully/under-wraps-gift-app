@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesSearch, matchesLabel, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesStatuses, matchesSearch, matchesLabel, matchesLabels, matchesRecipients, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
 
 describe("custom purchase labels", () => {
   const gift: Gift = { id: "labels", kind: "purchase", name: "Travel gift", recipient: "Sam", from: "Alex", bought: true, wrapped: false, storage: "", labels: ["pack for NJ trip", "fragile"] };
@@ -91,6 +91,20 @@ describe("filtering gift ideas", () => {
   it("filters by who it was sent to, or not sent yet", () => {
     expect(filterIdeas(ideas, { recipient: "all", suggestTo: "Mom" }).map((g) => g.id)).toEqual(["w3", "w5"]);
     expect(filterIdeas(ideas, { recipient: "all", suggestTo: "none" }).some((g) => g.suggestTo)).toBe(false);
+  });
+  it("combines multiple checkbox selections (e.g. everyone except Alex)", () => {
+    expect(filterIdeas(ideas, { recipient: ["Riley", "Sam", "Mia"], suggestTo: [] }).map((g) => g.id)).toEqual(["w3", "w4", "w5", "w6"]);
+    expect(filterIdeas(ideas, { recipient: [], suggestTo: ["Mom", "none"] }).map((g) => g.id)).toEqual(["w2", "w3", "w4", "w5"]);
+  });
+});
+
+describe("multi-select purchase filters", () => {
+  const purchases = visibleGifts(SAMPLE_GIFTS, "Alex").filter((g) => g.kind === "purchase");
+  it("matches any checked status, recipient, or label and shows all when empty", () => {
+    expect(purchases.filter((g) => matchesStatuses(g, [])).length).toBe(purchases.length);
+    expect(purchases.filter((g) => matchesStatuses(g, ["not-bought", "wrapped"])).map((g) => g.id)).toEqual(["p3", "p4"]);
+    expect(purchases.filter((g) => matchesRecipients(g, ["Grandma June", "Sam"])).map((g) => g.id)).toEqual(["p3", "p5"]);
+    expect(purchases.filter((g) => matchesLabels(g, ["fragile", "pack for NJ trip"])).map((g) => g.id)).toEqual(["p3", "p4"]);
   });
 });
 
