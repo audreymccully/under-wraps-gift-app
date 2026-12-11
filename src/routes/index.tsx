@@ -412,7 +412,7 @@ function FilterField({ label, children }: { label: string; children: ReactNode }
 
 function Badge({ on, children }: { on?: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : "bg-card text-foreground"}`}>
       {children}
     </span>
   );
@@ -495,7 +495,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
   return (
     <>
       {/* Wide screens: table */}
-      <table className="hidden w-full overflow-hidden rounded-lg bg-card sm:table">
+      <table className="hidden w-full overflow-hidden rounded-lg bg-background sm:table">
         <thead className="border-b border-border">
           <tr>
             <th className={th}>Gift</th>
@@ -534,7 +534,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
       </table>
 
       {/* Phones: stacked rows, tap to show details */}
-      <ul className="divide-y divide-border overflow-hidden rounded-t-lg bg-card sm:hidden">
+      <ul className="divide-y divide-border overflow-hidden rounded-t-lg bg-background sm:hidden">
         {rows.map((r) => {
           const isOpen = open === r.gift.id;
           return (
@@ -563,7 +563,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
           );
         })}
       </ul>
-      <p className="rounded-b-lg border-t border-border bg-card px-4 py-3 text-sm sm:hidden">{totalLabel}</p>
+      <p className="rounded-b-lg border-t border-border bg-background px-4 py-3 text-sm sm:hidden">{totalLabel}</p>
     </>
   );
 }
