@@ -200,7 +200,8 @@ function Index() {
         </div>
       </header>
 
-      <nav className="mt-6 grid grid-cols-2 border-b border-border sm:max-w-md" aria-label="Views">
+      <nav className="mt-6 border-b border-border" aria-label="Views">
+        <div className="grid grid-cols-2 sm:max-w-md">
         {([["wishlist", "Gift ideas for us", GiftIcon], ["purchase", "Gifts we're buying", Tag]] as const).map(([t, label, Icon]) => (
           <Button variant="unstyled"
             key={t}
@@ -212,6 +213,7 @@ function Index() {
             <span className="inline-flex items-center gap-2"><Icon className="size-4" strokeWidth={1.5} />{label}</span>
           </Button>
         ))}
+        </div>
       </nav>
 
       <div className={`mt-6 grid gap-4 sm:items-end ${tab === "wishlist" ? "sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]" : "sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"}`}>
