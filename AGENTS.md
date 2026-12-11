@@ -34,7 +34,8 @@ use the editor.
 - Data lives only in browser localStorage via src/hooks/use-gift-store.ts; no backend in version one (portfolio demo with made-up data).
 - Every list, search, filter and count reads from `visibleGifts()` in src/lib/gifts.ts, so gifts for the viewing partner can never leak into what they see.
 - Buying from a wishlist creates a separate "purchase" copy with `sourceIdeaId`; never mutate the idea, so edits/deletes can't erase or reveal purchases.
-- Colors are tokens in src/styles.css taken from the user's style sheet; gold (`text-gold`) only on icons/decoration.
+- Little Wonders styling uses semantic tokens in src/styles.css: white canvas, Linen surfaces, Forest actions, Bree Serif headings, DM Sans utility text and Caveat Bold only on the tagline; gold stays decorative to keep text readable.
+- Shared actions and labels use pill corners, cards use gentle corners, and tab underlines stay flat; keep typography and styling separate from gift data so restyles preserve saved gifts.
 - Use the shared Button for tracker actions, including composed popover triggers; its minimum 44px targets and touch manipulation keep phone interactions consistent.
 - Purchase status is two booleans (`bought`, `wrapped`) changed only via `setBought`/`setWrapped` in src/lib/gifts.ts; wrapped requires bought. Older saved data is upgraded by `migrateGift` on load.
 - Bought/Wrapped are edited as checkbox rows (`CheckRow` in src/routes/index.tsx), never toggle buttons: the whole 44px row is the tap target and Wrapped stays disabled until Bought is on.

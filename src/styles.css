@@ -63,9 +63,9 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-gold: var(--gold);
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-script: "Pinyon Script", cursive;
+  --font-display: "Bree Serif", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-script: "Caveat", cursive;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -77,21 +77,21 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  /* Style sheet: Ivory canvas, Linen surface, Oat borders, Forest primary, Fern secondary, Espresso text */
-  --background: oklch(0.974 0.011 84.6);
+  --radius: 1rem;
+  /* Little Wonders: white canvas, Linen surfaces, Oat outlines and Forest actions. */
+  --background: oklch(1 0 0);
   --foreground: oklch(0.272 0.009 67.4);
   --card: oklch(0.942 0.02 84.6);
   --card-foreground: oklch(0.272 0.009 67.4);
   --popover: oklch(0.942 0.02 84.6);
   --popover-foreground: oklch(0.272 0.009 67.4);
   --primary: oklch(0.375 0.055 160.3);
-  --primary-foreground: oklch(0.974 0.011 84.6);
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.438 0.065 159.3);
-  --secondary-foreground: oklch(0.974 0.011 84.6);
+  --secondary-foreground: oklch(1 0 0);
   --muted: oklch(0.942 0.02 84.6);
-  --muted-foreground: oklch(0.272 0.009 67.4 / 75%);
-  --accent: oklch(0.942 0.02 84.6);
+  --muted-foreground: oklch(0.272 0.009 67.4 / 85%);
+  --accent: oklch(0.974 0.011 84.6);
   --accent-foreground: oklch(0.272 0.009 67.4);
   /* Antique gold: decoration and icons only, never text */
   --gold: oklch(0.661 0.111 77.5);

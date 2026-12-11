@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Apply Little Wonders typography, palette and softened controls without changing data.
+- [x] Verify desktop and phone appearance, gift interactions, persistence and existing tests.
+
 - [x] Add multiple custom purchase labels to the form and both list layouts.
 - [x] Add separate label filtering and search, preserving status and surprise privacy.
 - [x] Test label rules and verify saving, filtering, editing and reloading on phone and desktop.

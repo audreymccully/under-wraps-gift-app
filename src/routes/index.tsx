@@ -46,11 +46,11 @@ export const Route = createFileRoute("/")({
 });
 
 type Tab = "wishlist" | "purchase";
-const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 text-sm font-medium tracking-wide";
+const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium tracking-wide";
 const btnPrimary = `${btn} bg-primary text-primary-foreground hover:bg-secondary`;
 const btnOutline = `${btn} border border-primary text-primary hover:bg-card`;
-const iconBtn = "inline-flex size-12 shrink-0 items-center justify-center rounded-sm p-0 text-foreground hover:bg-background";
-const field = "min-h-11 w-full rounded-sm border border-border bg-background px-3 text-base text-foreground";
+const iconBtn = "inline-flex size-12 shrink-0 items-center justify-center rounded-full p-0 text-foreground hover:bg-accent";
+const field = "min-h-11 w-full rounded-md border border-border bg-background px-3 text-base text-foreground";
 const th = "px-4 py-3 text-left text-xs font-medium uppercase tracking-widest text-primary";
 const td = "px-4 py-4 align-top text-sm";
 
@@ -169,11 +169,11 @@ function Index() {
       <header className="flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-4xl text-primary">{"Twine'd"}</h1>
-          <p className="font-script text-2xl text-secondary">Gifts, all tied up</p>
+          <p className="font-script text-3xl font-bold text-destructive">Gifts, all tied up</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium uppercase tracking-widest">View as</span>
-          <div className="flex rounded-sm border border-border" role="group" aria-label="View as">
+          <div className="flex overflow-hidden rounded-full border border-border" role="group" aria-label="View as">
             {PARTNERS.map((p) => (
               <Button variant="unstyled"
                 key={p}
@@ -323,7 +323,7 @@ function ListHeader({ person, ideas, sent, setSent }: { person: string; ideas: G
   }
 
   return (
-    <section className="mt-6 flex flex-col gap-4 rounded-sm border border-border bg-card p-4 sm:p-6" aria-label={`${person}'s list`}>
+    <section className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-6" aria-label={`${person}'s list`}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
         <div className="min-w-0">
           <h2 className="font-display text-2xl text-primary">{person}'s list</h2>
@@ -392,7 +392,7 @@ const Ribbon = Bow as unknown as LucideIcon;
 
 function EmptyState({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-sm border border-border bg-card px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-12 text-center">
       <Icon aria-hidden className="size-8 text-gold" strokeWidth={1.25} />
       <p className="text-base">{text}</p>
     </div>
@@ -412,7 +412,7 @@ function FilterField({ label, children }: { label: string; children: ReactNode }
 
 function Badge({ on, children }: { on?: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : "bg-background text-foreground"}`}>
       {children}
     </span>
   );
@@ -432,7 +432,7 @@ function LabelBadges({ gift }: { gift: Gift }) {
   if (gift.kind !== "purchase" || !gift.labels?.length) return null;
   return (
     <span className="flex max-w-full flex-wrap gap-2">
-      {gift.labels.map((label) => <span key={label} className="max-w-full break-words rounded-sm border border-border px-2 py-1 text-xs text-foreground">{label}</span>)}
+      {gift.labels.map((label) => <span key={label} className="max-w-full break-words rounded-full border border-border px-3 py-1 text-xs text-foreground">{label}</span>)}
     </span>
   );
 }
@@ -441,7 +441,7 @@ function CheckRow({ label, checked, disabled, onChange }: { label: string; check
   return (
     <label className={`flex min-h-11 touch-manipulation items-center gap-3 text-sm ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
       <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span aria-hidden className="grid size-5 shrink-0 place-content-center rounded-sm border border-primary bg-background text-primary-foreground peer-focus-visible:ring-1 peer-focus-visible:ring-ring peer-checked:bg-primary">
+      <span aria-hidden className="grid size-5 shrink-0 place-content-center rounded-[4px] border border-primary bg-background text-primary-foreground peer-focus-visible:ring-1 peer-focus-visible:ring-ring peer-checked:bg-primary">
         <Check className={`size-4 ${checked ? "opacity-100" : "opacity-0"}`} />
       </span>
       <span>{label}</span>
@@ -495,7 +495,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
   return (
     <>
       {/* Wide screens: table */}
-      <table className="hidden w-full rounded-sm bg-card sm:table">
+      <table className="hidden w-full overflow-hidden rounded-lg bg-card sm:table">
         <thead className="border-b border-border">
           <tr>
             <th className={th}>Gift</th>
@@ -534,13 +534,13 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
       </table>
 
       {/* Phones: stacked rows, tap to show details */}
-      <ul className="divide-y divide-border rounded-t-sm bg-card sm:hidden">
+      <ul className="divide-y divide-border overflow-hidden rounded-t-lg bg-card sm:hidden">
         {rows.map((r) => {
           const isOpen = open === r.gift.id;
           return (
             <li key={r.gift.id}>
               <Button variant="unstyled" type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.gift.id)}
-                className="flex w-full flex-col items-start gap-2 whitespace-normal px-4 py-4 text-left">
+                className="flex w-full flex-col items-start gap-2 whitespace-normal rounded-none px-4 py-4 text-left">
                 <span className="flex w-full items-baseline justify-between gap-2">
                   <span className="min-w-0 font-medium">{r.gift.name}</span>
                   <span className="shrink-0 text-sm">{r.forLabel}</span>
@@ -563,7 +563,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
           );
         })}
       </ul>
-      <p className="rounded-b-sm border-t border-border bg-card px-4 py-3 text-sm sm:hidden">{totalLabel}</p>
+      <p className="rounded-b-lg border-t border-border bg-card px-4 py-3 text-sm sm:hidden">{totalLabel}</p>
     </>
   );
 }
@@ -595,7 +595,7 @@ function GiftForm({ gift, suggestNames, onSave, onCancel }: { gift: Gift; sugges
   );
 
   return (
-    <form onSubmit={submit} className="mt-6 flex flex-col gap-4 rounded-sm bg-card p-6" aria-label="Gift form">
+    <form onSubmit={submit} className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-card p-6" aria-label="Gift form">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-2xl text-primary">{gift.name ? "Edit gift" : isIdea ? "New idea" : "New gift"}</h2>
         <Button variant="unstyled" type="button" className={iconBtn} aria-label="Close form" onClick={onCancel}><X className="size-5" /></Button>
