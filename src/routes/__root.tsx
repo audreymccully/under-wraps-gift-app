@@ -82,10 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Twine'd — Gifts, all tied up" },
+      { title: "Under Wraps — gift planning, kept secret" },
       { name: "description", content: "A gift tracker for two partners, with surprises kept hidden." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Twine'd — Gifts, all tied up" },
+      { property: "og:title", content: "Under Wraps — gift planning, kept secret" },
       { property: "og:description", content: "A gift tracker for two partners, with surprises kept hidden." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

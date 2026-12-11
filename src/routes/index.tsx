@@ -34,9 +34,9 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Twine'd — Gifts, all tied up" },
+      { title: "Under Wraps — gift planning, kept secret" },
       { name: "description", content: "Track wishlists and gifts for two partners, with surprises kept hidden." },
-      { property: "og:title", content: "Twine'd — Gifts, all tied up" },
+      { property: "og:title", content: "Under Wraps — gift planning, kept secret" },
       { property: "og:description", content: "Track wishlists and gifts for two partners, with surprises kept hidden." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -168,8 +168,8 @@ function Index() {
     <div className="mx-auto min-h-screen max-w-5xl px-4 pb-16 sm:px-8">
       <header className="flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-4xl text-primary">{"Twine'd"}</h1>
-          <p className="font-script text-3xl font-bold text-destructive">Gifts, all tied up</p>
+          <h1 className="font-display text-4xl text-primary">Under Wraps</h1>
+          <p className="font-script text-3xl font-bold text-destructive">gift planning, kept secret</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium uppercase tracking-widest">View as</span>
