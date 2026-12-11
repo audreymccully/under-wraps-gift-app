@@ -279,6 +279,7 @@ function Index() {
         ) : (
           <GiftTable
             rows={rows}
+            showLabels={tab === "purchase"}
             statusLabel={tab === "wishlist" ? "Sent / buying" : "Status"}
             totalLabel={`Total: ${rows.length} ${tab === "wishlist" ? "idea" : "gift"}${rows.length === 1 ? "" : "s"}`}
             onEdit={setEditing}
@@ -489,7 +490,7 @@ function RowActions({ gift, onEdit, onDelete }: { gift: Gift; onEdit: () => void
   );
 }
 
-function GiftTable({ rows, statusLabel, totalLabel, onEdit, onDelete }: { rows: Row[]; statusLabel: string; totalLabel: string; onEdit: (g: Gift) => void; onDelete: (id: string) => void }) {
+function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete }: { rows: Row[]; showLabels: boolean; statusLabel: string; totalLabel: string; onEdit: (g: Gift) => void; onDelete: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <>
@@ -500,6 +501,7 @@ function GiftTable({ rows, statusLabel, totalLabel, onEdit, onDelete }: { rows: 
             <th className={th}>Gift</th>
             <th className={th}>For</th>
             <th className={th}>{statusLabel}</th>
+            {showLabels && <th className={th}>Labels</th>}
             <th className={th}>Notes</th>
             <th className={th}><span className="sr-only">Actions</span></th>
           </tr>
@@ -509,7 +511,6 @@ function GiftTable({ rows, statusLabel, totalLabel, onEdit, onDelete }: { rows: 
             <tr key={r.gift.id}>
               <td className={td}>
                 <p className="font-medium">{r.gift.name}</p>
-                <LabelBadges gift={r.gift} />
                 <PriceLink gift={r.gift} />
                 {r.gift.kind === "purchase" && r.gift.storage && <p className="text-sm">Stored: {r.gift.storage}</p>}
               </td>
@@ -519,6 +520,7 @@ function GiftTable({ rows, statusLabel, totalLabel, onEdit, onDelete }: { rows: 
                   {r.gift.kind === "purchase" ? r.action : <>{r.badges}{r.action}</>}
                 </div>
               </td>
+              {showLabels && <td className={`${td} max-w-48 break-words`}>{r.gift.labels?.length ? <LabelBadges gift={r.gift} /> : "—"}</td>}
               <td className={`${td} max-w-56 break-words`}>{r.gift.notes || "—"}</td>
               <td className={`${td} w-0`}><RowActions gift={r.gift} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} /></td>
             </tr>
@@ -526,7 +528,7 @@ function GiftTable({ rows, statusLabel, totalLabel, onEdit, onDelete }: { rows: 
         </tbody>
         <tfoot>
           <tr className="border-t border-border">
-            <td className="px-4 py-4 text-sm" colSpan={5}>{totalLabel}</td>
+            <td className="px-4 py-4 text-sm" colSpan={showLabels ? 6 : 5}>{totalLabel}</td>
           </tr>
         </tfoot>
       </table>
