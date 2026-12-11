@@ -169,7 +169,7 @@ function Index() {
       <header className="flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-4xl text-primary">Under Wraps</h1>
-          <p className="font-script text-3xl font-bold text-destructive">gift planning, kept secret</p>
+          <p className="font-script text-3xl text-destructive">gift planning, kept secret</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium uppercase tracking-widest">View as</span>
