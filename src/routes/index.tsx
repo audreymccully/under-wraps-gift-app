@@ -166,7 +166,7 @@ function Index() {
 
   return (
     <div className="mx-auto min-h-screen max-w-5xl px-4 pb-16 sm:px-8">
-      <header className="flex flex-col gap-4 border-b border-border py-6 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-4xl text-primary">{"Twine'd"}</h1>
           <p className="font-script text-2xl text-secondary">Gifts, all tied up</p>
