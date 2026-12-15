@@ -19,7 +19,7 @@ Under Wraps is a gift planner for two partners. You share one list of gifts for 
 - **Per-person lists:** see how full each person's list is before you share it.
 - **Export:** choose a person and items, preview them, and copy a clean list
 
-- ## Important: this is a demo
+## Important: this is a demo
 
 - It uses **made-up people and sample data** only. The "View as" toggle demonstrates the experience and is **not real security**.
 - Data is saved **in your browser**. It doesn't sync between devices, and clearing browser data will erase it.
