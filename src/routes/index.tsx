@@ -425,8 +425,8 @@ function BudgetMeter({ row }: { row: BudgetRow }) {
         aria-valuenow={Math.round(spentShare * 100)}
         className="flex h-2.5 w-full overflow-hidden rounded-full border border-border bg-background"
       >
-        <span className="h-full bg-primary" style={{ width: `${spentShare * 100}%` }} />
-        <span className="h-full bg-primary/30" style={{ width: `${plannedShare * 100}%` }} />
+        <span className={`h-full ${row.over > 0 ? "bg-brand" : "bg-primary"}`} style={{ width: `${spentShare * 100}%` }} />
+        <span className={`h-full ${row.over > 0 ? "bg-brand/30" : "bg-primary/30"}`} style={{ width: `${plannedShare * 100}%` }} />
       </div>
       <p className="text-sm">
         {row.over > 0 ? `${formatMoney(row.over)} over` : `${formatMoney(row.remaining)} left`} of {formatMoney(row.budget)}
