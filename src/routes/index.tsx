@@ -49,7 +49,7 @@ export const Route = createFileRoute("/")({
 
 type Tab = "wishlist" | "purchase";
 const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium tracking-wide";
-const btnPrimary = `${btn} bg-primary text-primary-foreground hover:bg-secondary`;
+const btnPrimary = `${btn} bg-primary text-primary-foreground hover:bg-primary/90`;
 const btnOutline = `${btn} border border-primary text-primary hover:bg-card`;
 const iconBtn = "inline-flex size-12 shrink-0 items-center justify-center rounded-full p-0 text-foreground hover:bg-accent";
 const field = "min-h-11 w-full rounded-md border border-border bg-background px-3 text-base text-foreground";
@@ -173,8 +173,8 @@ function Index() {
     <div className="mx-auto min-h-screen max-w-5xl px-4 pb-16 sm:px-8">
       <header className="flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-4xl text-primary">Under Wraps</h1>
-          <p className="font-script text-3xl text-destructive">gift planning, kept secret</p>
+          <h1 className="font-display text-5xl font-bold text-primary sm:text-6xl">Under Wraps</h1>
+          <p className="font-script text-2xl font-bold text-foreground sm:text-3xl">gift planning, kept secret</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium uppercase tracking-widest">View as</span>
@@ -337,10 +337,10 @@ function ListHeader({ person, ideas, sent, setSent }: { person: string; ideas: G
   }
 
   return (
-    <section className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-6" aria-label={`${person}'s list`}>
+    <section className="mt-6 flex flex-col gap-4 rounded-lg border border-foreground bg-secondary p-4 shadow-offset sm:p-6" aria-label={`${person}'s list`}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
         <div className="min-w-0">
-          <h2 className="font-display text-2xl text-primary">{person}'s list</h2>
+          <h2 className="font-display text-2xl font-bold text-foreground">{person}'s list</h2>
           <p className="text-sm">{n} idea{n === 1 ? "" : "s"}</p>
         </div>
         {!sharing && (
@@ -355,7 +355,7 @@ function ListHeader({ person, ideas, sent, setSent }: { person: string; ideas: G
             <Check className="size-4 text-primary" strokeWidth={1.5} />
             Sent to {person} on {new Date(record.sentAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
           </span>
-          {changed && <span className="rounded-sm bg-background px-2 py-1 text-xs font-medium">Changed since sent</span>}
+          {changed && <span className="rounded-sm bg-feature px-2 py-1 text-xs font-medium text-foreground">Changed since sent</span>}
           <Button variant="unstyled" type="button" className="inline-flex min-h-11 items-center px-2 text-sm text-primary underline" onClick={clearSent}>Clear</Button>
         </div>
       )}
@@ -406,7 +406,7 @@ const Ribbon = Bow as unknown as LucideIcon;
 
 function EmptyState({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-12 text-center shadow-offset">
       <Icon aria-hidden className="size-8 text-gold" strokeWidth={1.25} />
       <p className="text-base">{text}</p>
     </div>
@@ -652,9 +652,9 @@ function GiftForm({ gift, suggestNames, onSave, onCancel }: { gift: Gift; sugges
   );
 
   return (
-    <form onSubmit={submit} className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-card p-6" aria-label="Gift form">
+    <form onSubmit={submit} className="mt-6 flex flex-col gap-4 rounded-lg border border-foreground bg-card p-6 shadow-offset" aria-label="Gift form">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-2xl text-primary">{gift.name ? "Edit gift" : isIdea ? "New idea" : "New gift"}</h2>
+        <h2 className="font-display text-2xl font-bold text-foreground">{gift.name ? "Edit gift" : isIdea ? "New idea" : "New gift"}</h2>
         <Button variant="unstyled" type="button" className={iconBtn} aria-label="Close form" onClick={onCancel}><X className="size-5" /></Button>
       </div>
       {row("Item name", <input required className={field} value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} />)}
