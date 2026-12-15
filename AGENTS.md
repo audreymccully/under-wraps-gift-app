@@ -37,6 +37,7 @@ use the editor.
 - Holiday Pop styling uses semantic tokens in src/styles.css: Snow canvas, Mistletoe surfaces, Frosted Sage rules, Forest (`primary`) actions, links and active states, Evergreen text, Cranberry (`brand`/`destructive`) only on the wordmark and small accents such as delete, Outfit typography and Fraunces Bold only on the tagline; Ribbon Gold stays decorative and Sugar Plum is a feature accent.
 - Shared actions and labels use pill corners, cards use gentle corners, and tab underlines stay flat; keep typography and styling separate from gift data so restyles preserve saved gifts.
 - Use the shared Button for tracker actions, including composed popover triggers; its minimum 44px targets and touch manipulation keep phone interactions consistent.
+- Wishlist claim actions use a compact mint chip inside a transparent 44px Button target, so they stay quiet without sacrificing touch access.
 - Purchase status uses Bought/Wrapped plus independent optional Shipped/Delivered booleans, changed through pure setters in src/lib/gifts.ts; only Wrapped requires Bought. `migrateGift` defaults missing delivery milestones to false to preserve older saved gifts.
 - GiftTable uses the buying-only column flag to show Stored instead of Notes; buying forms/details hide Notes but retain saved notes, so presentation changes do not erase data.
 - Bought/Wrapped are edited as checkbox rows (`CheckRow` in src/routes/index.tsx), never toggle buttons: the whole 44px row is the tap target and Wrapped stays disabled until Bought is on.

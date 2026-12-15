@@ -53,6 +53,8 @@ type Tab = "wishlist" | "purchase";
 const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium tracking-wide";
 const btnPrimary = `${btn} bg-primary text-primary-foreground hover:bg-primary/90`;
 const btnOutline = `${btn} border border-primary text-primary hover:bg-card`;
+const claimChip = "inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs font-medium text-primary group-hover:bg-secondary";
+const claimTarget = "group inline-flex min-h-11 min-w-11 items-center justify-start rounded-full p-0";
 const iconBtn = "inline-flex size-12 shrink-0 items-center justify-center rounded-full p-0 text-foreground hover:bg-accent";
 const field = "min-h-11 w-full rounded-md border border-border bg-background px-3 text-base text-foreground";
 const th = "px-4 py-3 text-left text-xs font-medium uppercase tracking-widest text-primary";
@@ -138,18 +140,18 @@ function Index() {
             <Button
               variant="unstyled"
               type="button"
-              className={btnOutline}
+              className={claimTarget}
               onClick={() => {
                 if (confirm("Put this idea back for someone else? Its gift will be removed from Gifts we're buying.")) {
                   setGifts((all) => makeWishlistAvailable(all, g.id));
                 }
               }}
             >
-              Put it back
+              <span className={claimChip}>Put it back</span>
             </Button>
           ) : (
-            <Button variant="unstyled" type="button" className={btnOutline} onClick={() => setGifts((all) => buyFromWishlist(all, g.id, viewer, crypto.randomUUID()))}>
-              <Star className="size-4" strokeWidth={1.5} /> I'm getting this
+            <Button variant="unstyled" type="button" className={claimTarget} onClick={() => setGifts((all) => buyFromWishlist(all, g.id, viewer, crypto.randomUUID()))}>
+              <span className={claimChip}><Star className="size-3.5" strokeWidth={1.5} /> I'm getting this</span>
             </Button>
           ) : null,
         };
