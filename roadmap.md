@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Updated Holiday Pop direction: Forest actions, Cranberry wordmark only, Fraunces headings and gift tags.
+- [x] Suggest-to gift tags, "For" under the gift name, Notes only when filled, edit/delete on hover or in a phone menu.
+
 - [x] Apply the Holiday Pop palette, typography and featured-card finish without changing data.
 - [x] Verify desktop and phone appearance, existing interactions and tests.
 

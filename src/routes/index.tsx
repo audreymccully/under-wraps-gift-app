@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode, type SVGProps } from "react";
-import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, Send, ChevronDown, type LucideIcon } from "lucide-react";
+import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, Send, ChevronDown, MoreVertical, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useGiftStore } from "@/hooks/use-gift-store";
@@ -51,9 +51,10 @@ type Tab = "wishlist" | "purchase";
 const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium tracking-wide";
 const btnPrimary = `${btn} bg-primary text-primary-foreground hover:bg-primary/90`;
 const btnOutline = `${btn} border border-primary text-primary hover:bg-card`;
-const iconBtn = "inline-flex size-12 shrink-0 items-center justify-center rounded-full p-0 text-foreground hover:bg-accent";
+const iconBtn = "inline-flex size-11 shrink-0 items-center justify-center rounded-full p-0 text-foreground hover:bg-accent";
+const smallLabel = "text-xs font-medium uppercase tracking-widest text-muted-foreground";
 const field = "min-h-11 w-full rounded-md border border-border bg-background px-3 text-base text-foreground";
-const th = "px-4 py-3 text-left text-xs font-medium uppercase tracking-widest text-primary";
+const th = `px-4 py-3 text-left ${smallLabel}`;
 const td = "px-4 py-4 align-top text-sm";
 
 function Index() {
@@ -119,19 +120,10 @@ function Index() {
         const forViewer = g.recipient === viewer;
         return {
           gift: g,
-          forLabel: forViewer ? `${g.recipient} (you)` : g.recipient,
-          badges: (
-            <div className="flex flex-col items-start gap-2">
-              {g.suggestTo && <Badge>{g.suggestTo}</Badge>}
-              {!forViewer && buyer && <Badge on>{buyer === viewer ? "You're getting this" : `${buyer} is getting this`}</Badge>}
-            </div>
-          ),
-          details: (
-            <>
-              <Detail label="Added by" value={g.from} />
-              <Detail label="Suggested to" value={g.suggestTo ?? "Not assigned yet"} />
-            </>
-          ),
+          forLabel: forViewer ? "For you" : `For ${g.recipient}`,
+          tag: <GiftTag name={g.suggestTo} />,
+          badges: !forViewer && buyer ? <Badge on>{buyer === viewer ? "You're getting this" : `${buyer} is getting this`}</Badge> : null,
+          details: <Detail label="Added by" value={g.from} />,
           action: !forViewer ? claimedPurchase ? (
             <Button
               variant="unstyled"
@@ -154,7 +146,8 @@ function Index() {
       })
     : shown.map((g) => ({
         gift: g,
-        forLabel: g.recipient,
+        forLabel: `For ${g.recipient}`,
+        tag: null,
         badges: <StatusBadges gift={g} />,
         details: (
           <>
@@ -173,11 +166,11 @@ function Index() {
     <div className="mx-auto min-h-screen max-w-5xl px-4 pb-16 sm:px-8">
       <header className="flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-5xl font-bold text-primary sm:text-6xl">Under Wraps</h1>
-          <p className="font-script text-2xl font-bold text-foreground sm:text-3xl">gift planning, kept secret</p>
+          <h1 className="font-display text-5xl font-bold text-brand sm:text-6xl">Under Wraps</h1>
+          <p className="mt-1 text-base text-muted-foreground">gift planning, kept secret</p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium uppercase tracking-widest">View as</span>
+          <span className={smallLabel}>View as</span>
           <div className="flex overflow-hidden rounded-full border border-border" role="group" aria-label="View as">
             {PARTNERS.map((p) => (
               <Button variant="unstyled"
@@ -279,7 +272,7 @@ function Index() {
 
       {!editing && (
         <div className="mt-6">
-          <Button variant="unstyled" type="button" className={`${btnPrimary} w-full sm:w-auto`} onClick={() => setEditing(newGift())}>
+          <Button variant="unstyled" type="button" className={`${btnPrimary} w-full shadow-offset sm:w-auto`} onClick={() => setEditing(newGift())}>
             <Plus className="size-4" /> {tab === "wishlist" ? "Add a gift idea" : "Add a gift"}
           </Button>
         </div>
@@ -293,8 +286,7 @@ function Index() {
         ) : (
           <GiftTable
             rows={rows}
-            showLabels={tab === "purchase"}
-            statusLabel={tab === "wishlist" ? "Sent / buying" : "Status"}
+            kind={tab}
             totalLabel={`Total: ${rows.length} ${tab === "wishlist" ? "idea" : "gift"}${rows.length === 1 ? "" : "s"}`}
             onEdit={setEditing}
             onDelete={remove}
@@ -355,14 +347,14 @@ function ListHeader({ person, ideas, sent, setSent }: { person: string; ideas: G
             <Check className="size-4 text-primary" strokeWidth={1.5} />
             Sent to {person} on {new Date(record.sentAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
           </span>
-          {changed && <span className="rounded-sm bg-feature px-2 py-1 text-xs font-medium text-foreground">Changed since sent</span>}
+          {changed && <span className="rounded-full bg-tag px-3 py-1 text-xs font-medium text-foreground">Changed since sent</span>}
           <Button variant="unstyled" type="button" className="inline-flex min-h-11 items-center px-2 text-sm text-primary underline" onClick={clearSent}>Clear</Button>
         </div>
       )}
       {sharing && (
         <div className="flex flex-col gap-4 border-t border-border pt-4">
           <fieldset className="flex flex-col">
-            <legend className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Include</legend>
+            <legend className={`mb-1 ${smallLabel}`}>Include</legend>
             {ideas.map((g) => (
               <CheckRow key={g.id} label={`${g.name} (for ${g.recipient})`} checked={picked.has(g.id)}
                 onChange={(on) => { setCopied(""); setPicked((p) => { const s = new Set(p); if (on) s.add(g.id); else s.delete(g.id); return s; }); }} />
@@ -373,7 +365,7 @@ function ListHeader({ person, ideas, sent, setSent }: { person: string; ideas: G
             <CheckRow label="Include notes (like color or size)" checked={includeNotes} onChange={(on) => { setCopied(""); setIncludeNotes(on); }} />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium uppercase tracking-widest text-primary">Preview</span>
+            <span className={smallLabel}>Preview</span>
             <pre aria-label="Preview of shared list" className="whitespace-pre-wrap break-words rounded-sm border border-border bg-background p-4 font-sans text-base">{text || "Pick at least one idea."}</pre>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -413,13 +405,13 @@ function EmptyState({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   );
 }
 
-type Row = { gift: Gift; forLabel: string; badges: ReactNode; details: ReactNode; action: ReactNode };
+type Row = { gift: Gift; forLabel: string; tag: ReactNode; badges: ReactNode; details: ReactNode; action: ReactNode };
 
 function FilterField({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-widest">
+    <label className={`flex flex-col gap-1 ${smallLabel}`}>
       {label}
-      <span className="normal-case tracking-normal">{children}</span>
+      <span className="normal-case tracking-normal text-foreground">{children}</span>
     </label>
   );
 }
@@ -431,7 +423,7 @@ function CheckboxFilter({ label, allLabel, options, selected, onChange }: { labe
   const summary = picked.length === 0 ? allLabel : picked.length <= 2 ? picked.map((o) => o.label).join(", ") : `${picked.length} selected`;
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium uppercase tracking-widest">{label}</span>
+      <span className={smallLabel}>{label}</span>
       <Popover>
         <PopoverTrigger asChild>
           <Button variant="unstyled" type="button" aria-label={`${label}: ${summary}`} className={`${field} flex items-center justify-between gap-2 text-left font-normal`}>
@@ -471,6 +463,18 @@ function Badge({ on, children }: { on?: boolean; children: ReactNode }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : "bg-card text-foreground"}`}>
       {children}
+    </span>
+  );
+}
+
+// Gift-tag chip: Candy Stripe fill, thin Frosted Sage edge, one notched corner and a small hole.
+function GiftTag({ name }: { name?: string | undefined }) {
+  return (
+    <span className={`tag-notch inline-flex max-w-full bg-border p-px ${name ? "" : "opacity-60"}`}>
+      <span className={`tag-notch inline-flex min-w-0 items-center gap-2 py-1 pl-3 pr-3 font-display text-base font-bold leading-snug text-foreground ${name ? "bg-tag" : "bg-background"}`}>
+        <span aria-hidden className="size-2.5 shrink-0 rounded-full border border-foreground/40 bg-background" />
+        <span className="min-w-0 break-words">{name ? `To: ${name}` : "Unassigned"}</span>
+      </span>
     </span>
   );
 }
@@ -518,37 +522,71 @@ function StatusToggles({ gift, onChange }: { gift: Gift; onChange: (g: Gift) => 
 function Detail({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2 text-sm">
-      <dt className="text-xs font-medium uppercase tracking-widest text-primary">{label}</dt>
+      <dt className={smallLabel}>{label}</dt>
       <dd className="min-w-0 break-words">{value}</dd>
     </div>
   );
 }
 
-function PriceLink({ gift }: { gift: Gift }) {
-  if (gift.price === undefined && !gift.link) return null;
+// Secondary line under the gift name: "For you · $38 · Link".
+function MetaLine({ row, withLink }: { row: Row; withLink: boolean }) {
+  const g = row.gift;
   return (
-    <span className="inline-flex items-center gap-2 text-sm">
-      {gift.price !== undefined && `$${gift.price}`}
-      {gift.link && (
-        <a href={gift.link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-1 text-primary underline">
-          Link <ExternalLink className="size-3" />
-        </a>
+    <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+      <span>{row.forLabel}</span>
+      {g.price !== undefined && <><span aria-hidden>·</span><span>${g.price}</span></>}
+      {withLink && g.link && (
+        <>
+          <span aria-hidden>·</span>
+          <a href={g.link} target="_blank" rel="noreferrer" className="-my-3 inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-1 text-primary underline">
+            Link <ExternalLink className="size-3" strokeWidth={1.5} />
+          </a>
+        </>
       )}
     </span>
   );
 }
 
+const deleteHover = "hover:bg-tag hover:text-destructive focus-visible:text-destructive";
+
+// Desktop: shown when the row is pointed at or focused; always shown on touch screens.
 function RowActions({ gift, onEdit, onDelete }: { gift: Gift; onEdit: () => void; onDelete: () => void }) {
   return (
-    <div className="flex gap-1">
-      <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Edit ${gift.name}`} onClick={onEdit}><Pencil className="size-4" /></Button>
-      <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Delete ${gift.name}`} onClick={onDelete}><Trash2 className="size-4 text-destructive" /></Button>
+    <div className="flex gap-1 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0">
+      <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Edit ${gift.name}`} onClick={onEdit}><Pencil className="size-4" strokeWidth={1.5} /></Button>
+      <Button variant="unstyled" type="button" className={`${iconBtn} ${deleteHover}`} aria-label={`Delete ${gift.name}`} onClick={onDelete}><Trash2 className="size-4" strokeWidth={1.5} /></Button>
     </div>
   );
 }
 
-function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete }: { rows: Row[]; showLabels: boolean; statusLabel: string; totalLabel: string; onEdit: (g: Gift) => void; onDelete: (id: string) => void }) {
+// Phones: edit and delete live in a small menu on each row.
+function RowMenu({ gift, onEdit, onDelete }: { gift: Gift; onEdit: () => void; onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
+  const item = "flex min-h-11 w-full items-center justify-start gap-3 rounded-md px-3 text-sm text-foreground hover:bg-accent";
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="unstyled" type="button" className={`${iconBtn} mr-2 mt-2`} aria-label={`More for ${gift.name}`}>
+          <MoreVertical className="size-5" strokeWidth={1.5} />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-44 rounded-lg border-border bg-background p-2 shadow-none">
+        <Button variant="unstyled" type="button" className={item} onClick={() => { setOpen(false); onEdit(); }}>
+          <Pencil className="size-4" strokeWidth={1.5} /> Edit
+        </Button>
+        <Button variant="unstyled" type="button" className={`${item} ${deleteHover}`} onClick={() => { setOpen(false); onDelete(); }}>
+          <Trash2 className="size-4" strokeWidth={1.5} /> Delete
+        </Button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function GiftTable({ rows, kind, totalLabel, onEdit, onDelete }: { rows: Row[]; kind: Tab; totalLabel: string; onEdit: (g: Gift) => void; onDelete: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  const isIdeas = kind === "wishlist";
+  const showNotes = rows.some((r) => r.gift.notes);
+  const columns = (isIdeas ? 3 : 4) + (showNotes ? 1 : 0);
   return (
     <>
       {/* Wide screens: table */}
@@ -556,36 +594,36 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
         <thead className="border-b border-border">
           <tr>
             <th className={th}>Gift</th>
-            <th className={th}>For</th>
-            <th className={th}>{statusLabel}</th>
-            {showLabels && <th className={th}>Labels</th>}
-            <th className={th}>Notes</th>
+            <th className={th}>{isIdeas ? "Suggest to" : "Status"}</th>
+            {!isIdeas && <th className={th}>Labels</th>}
+            {showNotes && <th className={th}>Notes</th>}
             <th className={th}><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map((r) => (
-            <tr key={r.gift.id}>
+            <tr key={r.gift.id} className="group">
               <td className={td}>
-                <p className="font-medium">{r.gift.name}</p>
-                <PriceLink gift={r.gift} />
-                {r.gift.kind === "purchase" && r.gift.storage && <p className="text-sm">Stored: {r.gift.storage}</p>}
+                <p className="text-base font-medium">{r.gift.name}</p>
+                <MetaLine row={r} withLink />
+                {!isIdeas && r.gift.storage && <p className="text-sm text-muted-foreground">Stored: {r.gift.storage}</p>}
+                {isIdeas && r.badges && <div className="mt-2">{r.badges}</div>}
               </td>
-              <td className={td}>{r.forLabel}</td>
-              <td className={td}>
-                <div className="flex flex-col items-start gap-2">
-                  {r.gift.kind === "purchase" ? r.action : <>{r.badges}{r.action}</>}
+              <td className={`${td} max-w-56`}>{isIdeas ? r.tag : r.action}</td>
+              {!isIdeas && <td className={`${td} max-w-48 break-words`}><LabelBadges gift={r.gift} /></td>}
+              {showNotes && <td className={`${td} max-w-56 break-words`}>{r.gift.notes}</td>}
+              <td className={`${td} w-0`}>
+                <div className="flex items-center justify-end gap-2">
+                  {isIdeas && r.action}
+                  <RowActions gift={r.gift} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} />
                 </div>
               </td>
-              {showLabels && <td className={`${td} max-w-48 break-words`}>{r.gift.labels?.length ? <LabelBadges gift={r.gift} /> : "—"}</td>}
-              <td className={`${td} max-w-56 break-words`}>{r.gift.notes || "—"}</td>
-              <td className={`${td} w-0`}><RowActions gift={r.gift} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} /></td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr className="border-t border-border">
-            <td className="px-4 py-4 text-sm" colSpan={showLabels ? 6 : 5}>{totalLabel}</td>
+            <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={columns}>{totalLabel}</td>
           </tr>
         </tfoot>
       </table>
@@ -596,31 +634,40 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
           const isOpen = open === r.gift.id;
           return (
             <li key={r.gift.id}>
-              <Button variant="unstyled" type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.gift.id)}
-                className="flex w-full flex-col items-start gap-2 whitespace-normal rounded-none px-4 py-4 text-left">
-                <span className="flex w-full items-baseline justify-between gap-2">
-                  <span className="min-w-0 font-medium">{r.gift.name}</span>
-                  <span className="shrink-0 text-sm">{r.forLabel}</span>
-                </span>
-                {r.badges}
-                <LabelBadges gift={r.gift} />
-              </Button>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start">
+                <Button variant="unstyled" type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.gift.id)}
+                  className="flex w-full min-w-0 flex-col items-start gap-2 whitespace-normal rounded-none py-4 pl-4 pr-2 text-left">
+                  <span className="flex flex-col">
+                    <span className="text-base font-medium">{r.gift.name}</span>
+                    <MetaLine row={r} withLink={false} />
+                  </span>
+                  {r.tag}
+                  {r.badges}
+                  <LabelBadges gift={r.gift} />
+                </Button>
+                <RowMenu gift={r.gift} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} />
+              </div>
               {isOpen && (
                 <div className="flex flex-col gap-4 px-4 pb-4">
                   <dl className="flex flex-col gap-2">
-                    <Detail label="Notes" value={r.gift.notes || "—"} />
-                    {(r.gift.price !== undefined || r.gift.link) && <Detail label="Price" value={<PriceLink gift={r.gift} />} />}
+                    {r.gift.notes && <Detail label="Notes" value={r.gift.notes} />}
+                    {r.gift.link && (
+                      <Detail label="Link" value={
+                        <a href={r.gift.link} target="_blank" rel="noreferrer" className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-1 text-primary underline">
+                          Open link <ExternalLink className="size-3" strokeWidth={1.5} />
+                        </a>
+                      } />
+                    )}
                     {r.details}
                   </dl>
                   {r.action}
-                  <RowActions gift={r.gift} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} />
                 </div>
               )}
             </li>
           );
         })}
       </ul>
-      <p className="rounded-b-lg border-t border-border bg-background px-4 py-3 text-sm sm:hidden">{totalLabel}</p>
+      <p className="rounded-b-lg border-t border-border bg-background px-4 py-3 text-sm text-muted-foreground sm:hidden">{totalLabel}</p>
     </>
   );
 }
