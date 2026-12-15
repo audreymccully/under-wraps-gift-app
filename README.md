@@ -37,7 +37,7 @@ npm install
 npm run dev
 ```
 
-Then open the address shown in your terminal. [Check these commands against package.json.]
+Then open the address shown in your terminal.
 
 ## Build
 
