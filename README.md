@@ -1,48 +1,50 @@
 # Under Wraps
 
-Help me build a small, mobile-friendly gift tracker for two partners. This is a portfolio project, so version one uses only made-up data saved in the browser. No login, no database, no backend, and no real names or data.
+NOTE: This is a portfolio project for fun. Feel free to fork but I may not review pull requests.
 
-Version one only:
 
-- Two made-up partners (for example "Alex" and "Riley") and a "view as" toggle to switch between them.
+*Gift planning, kept secret.*
 
-- Two views: "Gift ideas for us" (wishlist items with links that other people could buy for either partner) and "Gifts we're buying" (gifts for other people).
+Under Wraps is a gift planner for two partners. You share one list of gifts for other people, but gifts meant for each of you stay hidden from the recipient.
 
-- Each gift has: item name, recipient, who it's from, status (idea, bought, wrapped), storage spot, optional link and price.
 
-- Both partners can edit every gift for other people.
 
-- Gifts meant for a partner must be hidden from that partner. They should not appear in lists, search, filters or counts, and should not change any numbers the partner sees.
+**Live demo:** [https://under-wraps-gift-app.lovable.app](https://under-wraps-gift-app.lovable.app)
 
-- If one partner buys something from the other's wishlist, save it as a separate hidden purchase and leave the recipient's wishlist view unchanged. Editing or deleting the wishlist idea must not erase that purchase.
+## What it does
 
-- Include sample data on first run.
+- **Gift ideas for us:** a wishlist with links, plus who you'll suggest each idea to (a parent, a sibling, and so on).
+- **Gifts we're buying:** gifts for other people, which both partners can edit, with stackable Bought and Wrapped badges.
+- **Hidden gifts:** a gift meant for a partner never appears to that partner in lists, search or counts.
+- **Per-person lists:** see how full each person's list is before you share it.
+- **Export:** choose a person and items, preview them, and copy a clean list
 
-Note clearly in the app that the "view as" toggle only demonstrates the experience and is not real security.
+- ## Important: this is a demo
 
-Do not build yet: budget tracking, export, solo mode, AI chat, Supabase or logins. I'll add those later, one step at a time.
+- It uses **made-up people and sample data** only. The "View as" toggle demonstrates the experience and is **not real security**.
+- Data is saved **in your browser**. It doesn't sync between devices, and clearing browser data will erase it.
+- There are no accounts, no database and no backend.
+- A real two-login version would need access rules enforced by a database. That isn't built here.
 
-Before coding, propose a short plan and ask me about anything unclear. Then build in small steps, and explain each change in plain English. Don't connect Supabase or use Lovable Cloud for now.
+## Run it locally
 
-Follow the attached style sheet closely. Use Cormorant Garamond only for the logo and large page headings, Inter for all lists, forms, buttons and body text (16px minimum in form fields), and Pinyon Script only for a rare short accent. Ivory #FAF6EE background, Linen #F2EBDD cards, Oat #DDD2BE borders, Forest #244A37 primary buttons, Fern #2F5D45 secondary, Espresso #2A2622 text. Antique gold #B8893A is for decoration and icons only, never text. Oxblood #801F18 is used very sparingly. Thin 1px rules, generous padding, corners 0-8px, no heavy shadows or gradients. Mobile first, with tap targets of at least 44px. Don't add styles that aren't in the sheet.
+You'll need [Node.js](https://nodejs.org) installed.
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/9b0fd9d3-7627-42a1-9020-de7d0be36a69).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+```bash
+git clone [your repo URL]
+cd under-wraps
+npm install
 npm run dev
 ```
+
+Then open the address shown in your terminal. [Check these commands against package.json.]
+
+## Build
+
+Built with Lovable and Claude Code.
+Fonts: [Outfit](https://fonts.google.com/specimen/Outfit) and [Fraunces](https://fonts.google.com/specimen/Fraunces), both from Google Fonts.
+
+## Design notes
+
+- The core design problem: a list that's shared but private. Anything that could reveal a hidden gift (lists, search, counts, budget totals) follows the same rule.
+
