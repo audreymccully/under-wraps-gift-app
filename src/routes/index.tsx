@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode, type SVGProps } from "react";
-import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, Send, ChevronDown, type LucideIcon } from "lucide-react";
+import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, BookmarkCheck, Send, ChevronDown, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useGiftStore } from "@/hooks/use-gift-store";
 import {
   FAMILY,
@@ -53,8 +54,6 @@ type Tab = "wishlist" | "purchase";
 const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium tracking-wide";
 const btnPrimary = `${btn} bg-primary text-primary-foreground hover:bg-primary/90`;
 const btnOutline = `${btn} border border-primary text-primary hover:bg-card`;
-const claimChip = "inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs font-medium text-primary group-hover:bg-secondary";
-const claimTarget = "group inline-flex min-h-11 min-w-11 items-center justify-start rounded-full p-0";
 const iconBtn = "inline-flex size-12 shrink-0 items-center justify-center rounded-full p-0 text-foreground hover:bg-accent";
 const field = "min-h-11 w-full rounded-md border border-border bg-background px-3 text-base text-foreground";
 const th = "px-4 py-3 text-left text-xs font-medium uppercase tracking-widest text-primary";
@@ -127,7 +126,7 @@ function Index() {
           badges: (
             <div className="flex flex-col items-start gap-2">
               {g.suggestTo && <Badge>{g.suggestTo}</Badge>}
-              {!forViewer && buyer && <Badge on>{buyer === viewer ? "You're getting this" : `${buyer} is getting this`}</Badge>}
+              {!forViewer && buyer && <Badge on>{buyer === viewer ? "I'm getting this" : `${buyer} is getting this`}</Badge>}
             </div>
           ),
           details: (
@@ -140,18 +139,20 @@ function Index() {
             <Button
               variant="unstyled"
               type="button"
-              className={claimTarget}
+              className={`${iconBtn} bg-secondary text-primary`}
+              aria-label={`Put ${g.name} back`}
+              aria-pressed={true}
               onClick={() => {
                 if (confirm("Put this idea back for someone else? Its gift will be removed from Gifts we're buying.")) {
                   setGifts((all) => makeWishlistAvailable(all, g.id));
                 }
               }}
             >
-              <span className={claimChip}>Put it back</span>
+              <BookmarkCheck className="size-4" strokeWidth={1.5} />
             </Button>
           ) : (
-            <Button variant="unstyled" type="button" className={claimTarget} onClick={() => setGifts((all) => buyFromWishlist(all, g.id, viewer, crypto.randomUUID()))}>
-              <span className={claimChip}><Star className="size-3.5" strokeWidth={1.5} /> I'm getting this</span>
+            <Button variant="unstyled" type="button" className={iconBtn} aria-label={`I'm getting ${g.name}`} aria-pressed={false} onClick={() => setGifts((all) => buyFromWishlist(all, g.id, viewer, crypto.randomUUID()))}>
+              <BookmarkCheck className="size-4" strokeWidth={1.5} />
             </Button>
           ) : null,
         };
@@ -545,9 +546,10 @@ function PriceLink({ gift }: { gift: Gift }) {
   );
 }
 
-function RowActions({ gift, onEdit, onDelete }: { gift: Gift; onEdit: () => void; onDelete: () => void }) {
+function RowActions({ gift, action, onEdit, onDelete }: { gift: Gift; action: ReactNode; onEdit: () => void; onDelete: () => void }) {
   return (
     <div className="flex gap-1">
+      {action && <TooltipProvider><Tooltip><TooltipTrigger asChild>{action}</TooltipTrigger><TooltipContent>I'm getting this</TooltipContent></Tooltip></TooltipProvider>}
       <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Edit ${gift.name}`} onClick={onEdit}><Pencil className="size-4" /></Button>
       <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Delete ${gift.name}`} onClick={onDelete}><Trash2 className="size-4 text-destructive" /></Button>
     </div>
@@ -580,12 +582,12 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
               <td className={td}>{r.forLabel}</td>
               <td className={td}>
                 <div className="flex flex-col items-start gap-2">
-                  {r.gift.kind === "purchase" ? r.action : <>{r.badges}{r.action}</>}
+                  {r.gift.kind === "purchase" ? r.action : r.badges}
                 </div>
               </td>
               {showLabels && <td className={`${td} max-w-48 break-words`}>{r.gift.labels?.length ? <LabelBadges gift={r.gift} /> : "—"}</td>}
               <td className={`${td} max-w-56 break-words`}>{(showLabels ? r.gift.storage : r.gift.notes) || "—"}</td>
-              <td className={`${td} w-0`}><RowActions gift={r.gift} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} /></td>
+              <td className={`${td} w-0`}><RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} /></td>
             </tr>
           ))}
         </tbody>
@@ -618,8 +620,8 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
                     {(r.gift.price !== undefined || r.gift.link) && <Detail label="Price" value={<PriceLink gift={r.gift} />} />}
                     {r.details}
                   </dl>
-                  {r.action}
-                  <RowActions gift={r.gift} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} />
+                  {r.gift.kind === "purchase" && r.action}
+                  <RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} />
                 </div>
               )}
             </li>
