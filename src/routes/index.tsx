@@ -546,10 +546,14 @@ function PriceLink({ gift }: { gift: Gift }) {
   );
 }
 
-function RowActions({ gift, action, onEdit, onDelete }: { gift: Gift; action: ReactNode; onEdit: () => void; onDelete: () => void }) {
+function RowActions({ gift, action, reserveAction = false, onEdit, onDelete }: { gift: Gift; action: ReactNode; reserveAction?: boolean; onEdit: () => void; onDelete: () => void }) {
   return (
     <div className="flex gap-1">
-      {action && <TooltipProvider><Tooltip><TooltipTrigger asChild>{action}</TooltipTrigger><TooltipContent>I'm getting this</TooltipContent></Tooltip></TooltipProvider>}
+      {action ? (
+        <TooltipProvider><Tooltip><TooltipTrigger asChild>{action}</TooltipTrigger><TooltipContent>I'm getting this</TooltipContent></Tooltip></TooltipProvider>
+      ) : reserveAction ? (
+        <span aria-hidden className="size-12 shrink-0" />
+      ) : null}
       <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Edit ${gift.name}`} onClick={onEdit}><Pencil className="size-4" /></Button>
       <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Delete ${gift.name}`} onClick={onDelete}><Trash2 className="size-4 text-destructive" /></Button>
     </div>
@@ -587,7 +591,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
               </td>
               {showLabels && <td className={`${td} max-w-48 break-words`}>{r.gift.labels?.length ? <LabelBadges gift={r.gift} /> : "—"}</td>}
               <td className={`${td} max-w-56 break-words`}>{(showLabels ? r.gift.storage : r.gift.notes) || "—"}</td>
-              <td className={`${td} w-0`}><RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} /></td>
+              <td className={`${td} w-0`}><RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} reserveAction={r.gift.kind === "wishlist"} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} /></td>
             </tr>
           ))}
         </tbody>
@@ -621,7 +625,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
                     {r.details}
                   </dl>
                   {r.gift.kind === "purchase" && r.action}
-                  <RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} />
+                  <RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} reserveAction={r.gift.kind === "wishlist"} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} />
                 </div>
               )}
             </li>
