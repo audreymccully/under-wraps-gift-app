@@ -42,6 +42,7 @@ use the editor.
 - GiftTable uses the buying-only column flag to show Stored instead of Notes; buying forms/details hide Notes but retain saved notes, so presentation changes do not erase data.
 - Bought/Wrapped are edited as checkbox rows (`CheckRow` in src/routes/index.tsx), never toggle buttons: the whole 44px row is the tap target and Wrapped stays disabled until Bought is on.
 - Both tabs render through one `GiftTable` (table at `sm`+, tap-to-expand rows on phones) and share `FilterField` dropdowns, so layouts and filters stay consistent.
+- On phones, search and the filter controls collapse into one search row plus a `Filters` button that opens an inline drawer; wide screens keep the full filter grid. Both render the same `filterControls` node so the two layouts can never drift apart.
 - Each wishlist idea names one suggested person in `suggestTo`, shown as the bare name (no "Suggest to" prefix) on the row; `GiftTable` renders one total row built from the rows it was given, so the number can only reflect gifts the viewer may see.
 - Icons are lucide line icons at strokeWidth 1.5 in Forest/Evergreen (Ribbon Gold only on decorative icons); empty lists use `EmptyState` in src/routes/index.tsx so every tab shows one icon and one short line.
 - Shared list text comes only from `buildShareText` in src/lib/gifts.ts (name, link, recipient heading, optional notes) so price, storage, status and buyer can never leak; "sent" state is per person in `keepsake-sent-lists-v1` with a fingerprint for "Changed since sent".

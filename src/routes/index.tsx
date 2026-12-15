@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode, type SVGProps } from "react";
-import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, BookmarkCheck, Send, ChevronDown, Wallet, type LucideIcon } from "lucide-react";
+import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, BookmarkCheck, Send, ChevronDown, Wallet, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -78,6 +78,7 @@ function Index() {
   const [ideaFor, setIdeaFor] = useState<string[]>([]);
   const [suggestTo, setSuggestTo] = useState<string[]>([]);
   const [editing, setEditing] = useState<Gift | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Privacy: everything below reads only from `seen`.
   const seen = useMemo(() => visibleGifts(gifts, viewer), [gifts, viewer]);
@@ -183,6 +184,70 @@ function Index() {
         action: <StatusToggles gift={g} onChange={change} />,
       }));
 
+  const activeFilterCount =
+    tab === "wishlist"
+      ? ideaFor.length + activeSuggestTo.length
+      : statuses.length + activeRecipients.length + activeLabels.length;
+
+  function clearAllFilters() {
+    if (tab === "wishlist") {
+      setIdeaFor([]);
+      setSuggestTo([]);
+    } else {
+      setStatuses([]);
+      setSelectedRecipients([]);
+      setSelectedLabels([]);
+    }
+  }
+
+  const filterControls =
+    tab === "wishlist" ? (
+      <>
+        <CheckboxFilter
+          label="For"
+          allLabel="Everyone"
+          options={FAMILY.map((p) => ({ value: p, label: p === viewer ? `${p} (you)` : p }))}
+          selected={ideaFor}
+          onChange={setIdeaFor}
+        />
+        <CheckboxFilter
+          label="Suggest to"
+          allLabel="Anyone"
+          options={[{ value: "none", label: "Not assigned yet" }, ...suggestNames.map((n) => ({ value: n, label: n }))]}
+          selected={activeSuggestTo}
+          onChange={setSuggestTo}
+        />
+      </>
+    ) : (
+      <>
+        <CheckboxFilter
+          label="Status"
+          allLabel={`All (${counts.all})`}
+          options={STATUS_FILTERS.filter(([v]) => v !== "all").map(([v, l]) => ({ value: v, label: l, count: counts[v] }))}
+          selected={statuses}
+          onChange={(next) => setStatuses(next as StatusFilter[])}
+        />
+        <CheckboxFilter
+          label="Recipient"
+          allLabel="All recipients"
+          options={recipients.map((r) => ({ value: r, label: r }))}
+          selected={activeRecipients}
+          onChange={setSelectedRecipients}
+        />
+        <CheckboxFilter
+          label="Label"
+          allLabel="All labels"
+          options={labelNames.map((name) => ({
+            value: name,
+            label: name,
+            count: searched.filter((g) => matchesStatuses(g, statuses) && matchesLabel(g, name)).length,
+          }))}
+          selected={activeLabels}
+          onChange={setSelectedLabels}
+        />
+      </>
+    );
+
   return (
     <div className="mx-auto min-h-screen max-w-5xl px-4 pb-16 sm:px-8">
       <header className="flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
@@ -238,55 +303,49 @@ function Index() {
       {tab === "budget" && ready && <BudgetView seen={seen} viewer={viewer} budgets={budgets} setBudgets={setBudgets} />}
 
       {tab !== "budget" && <>
-      <div className={`mt-6 grid gap-4 sm:items-end ${tab === "wishlist" ? "sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]" : "sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"}`}>
+      {/* Wide screens: search and filters side by side, exactly as before. */}
+      <div className={`mt-6 hidden gap-4 sm:grid sm:items-end ${tab === "wishlist" ? "sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]" : "sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"}`}>
         <FilterField label="Search">
           <input className={field} placeholder="Search gifts" value={query} onChange={(e) => setQuery(e.target.value)} />
         </FilterField>
-        {tab === "wishlist" ? (
-          <>
-            <CheckboxFilter
-              label="For"
-              allLabel="Everyone"
-              options={FAMILY.map((p) => ({ value: p, label: p === viewer ? `${p} (you)` : p }))}
-              selected={ideaFor}
-              onChange={setIdeaFor}
-            />
-            <CheckboxFilter
-              label="Suggest to"
-              allLabel="Anyone"
-              options={[{ value: "none", label: "Not assigned yet" }, ...suggestNames.map((n) => ({ value: n, label: n }))]}
-              selected={activeSuggestTo}
-              onChange={setSuggestTo}
-            />
-          </>
-        ) : (
-          <>
-            <CheckboxFilter
-              label="Status"
-              allLabel={`All (${counts.all})`}
-              options={STATUS_FILTERS.filter(([v]) => v !== "all").map(([v, l]) => ({ value: v, label: l, count: counts[v] }))}
-              selected={statuses}
-              onChange={(next) => setStatuses(next as StatusFilter[])}
-            />
-            <CheckboxFilter
-              label="Recipient"
-              allLabel="All recipients"
-              options={recipients.map((r) => ({ value: r, label: r }))}
-              selected={activeRecipients}
-              onChange={setSelectedRecipients}
-            />
-            <CheckboxFilter
-              label="Label"
-              allLabel="All labels"
-              options={labelNames.map((name) => ({
-                value: name,
-                label: name,
-                count: searched.filter((g) => matchesStatuses(g, statuses) && matchesLabel(g, name)).length,
-              }))}
-              selected={activeLabels}
-              onChange={setSelectedLabels}
-            />
-          </>
+        {filterControls}
+      </div>
+
+      {/* Phones: search plus a Filters button; the filters open in a drawer underneath. */}
+      <div className="mt-6 sm:hidden">
+        <div className="flex items-center gap-2">
+          <input
+            className={field}
+            aria-label="Search gifts"
+            placeholder="Search gifts"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <Button
+            variant="unstyled"
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((v) => !v)}
+            className={`${btn} shrink-0 border ${activeFilterCount > 0 ? "border-primary text-primary" : "border-border text-foreground"}`}
+          >
+            <SlidersHorizontal className="size-4" strokeWidth={1.5} />
+            Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+          </Button>
+        </div>
+        {filtersOpen && (
+          <div className="mt-3 flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+            {filterControls}
+            {activeFilterCount > 0 && (
+              <Button
+                variant="unstyled"
+                type="button"
+                className="min-h-11 w-full justify-start px-1 text-sm text-primary underline"
+                onClick={clearAllFilters}
+              >
+                Clear all
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
