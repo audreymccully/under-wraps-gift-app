@@ -18,6 +18,8 @@ import {
   purchaseLabels,
   setBought,
   setWrapped,
+  setShipped,
+  setDelivered,
   deleteGift,
   filterIdeas,
   makeWishlistAvailable,
@@ -476,11 +478,12 @@ function Badge({ on, children }: { on?: boolean; children: ReactNode }) {
 }
 
 function StatusBadges({ gift }: { gift: Gift }) {
-  if (!gift.bought) return <Badge>Not bought yet</Badge>;
   return (
     <div className="flex flex-wrap gap-2">
-      <Badge on><Check className="size-3" strokeWidth={1.5} /> Bought</Badge>
+      {gift.bought ? <Badge on><Check className="size-3" strokeWidth={1.5} /> Bought</Badge> : <Badge>Not bought yet</Badge>}
       {gift.wrapped && <Badge on><Ribbon className="size-3" strokeWidth={1.5} /> Wrapped</Badge>}
+      {gift.shipped && <Badge on>Shipped</Badge>}
+      {gift.delivered && <Badge on>Delivered</Badge>}
     </div>
   );
 }
@@ -511,6 +514,8 @@ function StatusToggles({ gift, onChange }: { gift: Gift; onChange: (g: Gift) => 
     <div className="flex flex-wrap gap-x-6 gap-y-1" role="group" aria-label={`Status of ${gift.name}`}>
       <CheckRow label="Bought" checked={gift.bought} onChange={(on) => onChange(setBought(gift, on))} />
       <CheckRow label="Wrapped" checked={gift.wrapped} disabled={!gift.bought} onChange={(on) => onChange(setWrapped(gift, on))} />
+      <CheckRow label="Shipped" checked={gift.shipped === true} onChange={(on) => onChange(setShipped(gift, on))} />
+      <CheckRow label="Delivered" checked={gift.delivered === true} onChange={(on) => onChange(setDelivered(gift, on))} />
     </div>
   );
 }
@@ -559,7 +564,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
             <th className={th}>For</th>
             <th className={th}>{statusLabel}</th>
             {showLabels && <th className={th}>Labels</th>}
-            <th className={th}>Notes</th>
+            <th className={th}>{showLabels ? "Stored" : "Notes"}</th>
             <th className={th}><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -569,7 +574,6 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
               <td className={td}>
                 <p className="font-medium">{r.gift.name}</p>
                 <PriceLink gift={r.gift} />
-                {r.gift.kind === "purchase" && r.gift.storage && <p className="text-sm">Stored: {r.gift.storage}</p>}
               </td>
               <td className={td}>{r.forLabel}</td>
               <td className={td}>
@@ -578,7 +582,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
                 </div>
               </td>
               {showLabels && <td className={`${td} max-w-48 break-words`}>{r.gift.labels?.length ? <LabelBadges gift={r.gift} /> : "—"}</td>}
-              <td className={`${td} max-w-56 break-words`}>{r.gift.notes || "—"}</td>
+              <td className={`${td} max-w-56 break-words`}>{(showLabels ? r.gift.storage : r.gift.notes) || "—"}</td>
               <td className={`${td} w-0`}><RowActions gift={r.gift} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} /></td>
             </tr>
           ))}
@@ -608,7 +612,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
               {isOpen && (
                 <div className="flex flex-col gap-4 px-4 pb-4">
                   <dl className="flex flex-col gap-2">
-                    <Detail label="Notes" value={r.gift.notes || "—"} />
+                    {r.gift.kind === "wishlist" && <Detail label="Notes" value={r.gift.notes || "—"} />}
                     {(r.gift.price !== undefined || r.gift.link) && <Detail label="Price" value={<PriceLink gift={r.gift} />} />}
                     {r.details}
                   </dl>
@@ -640,7 +644,7 @@ function GiftForm({ gift, suggestNames, onSave, onCancel }: { gift: Gift; sugges
       name: g.name.trim(),
       recipient: g.recipient.trim(),
       ...(g.link?.trim() ? { link: g.link.trim() } : {}),
-      ...(g.notes?.trim() ? { notes: g.notes.trim() } : {}),
+      ...(isIdea ? (g.notes?.trim() ? { notes: g.notes.trim() } : {}) : (g.notes !== undefined ? { notes: g.notes } : {})),
       ...(!isIdea ? { labels: normalizeLabels(labels.split(",")) } : {}),
       ...(isIdea && g.suggestTo?.trim() ? { suggestTo: g.suggestTo.trim() } : {}),
       ...(price.trim() && Number.isFinite(n) ? { price: n } : {}),
@@ -685,7 +689,7 @@ function GiftForm({ gift, suggestNames, onSave, onCancel }: { gift: Gift; sugges
         <><input list="sent-names" className={field} placeholder="e.g. Mom, Mother-in-law, Cousin" value={g.suggestTo ?? ""} onChange={(e) => setG({ ...g, suggestTo: e.target.value })} />
         <datalist id="sent-names">{suggestNames.map((n) => <option key={n} value={n} />)}</datalist></>
       ))}
-      {row("Notes / details (optional)", <input className={field} placeholder="e.g. size M, dark green" value={g.notes ?? ""} onChange={(e) => setG({ ...g, notes: e.target.value })} />)}
+      {isIdea && row("Notes / details (optional)", <input className={field} placeholder="e.g. size M, dark green" value={g.notes ?? ""} onChange={(e) => setG({ ...g, notes: e.target.value })} />)}
       {row("Link (optional)", <input type="url" className={field} value={g.link ?? ""} onChange={(e) => setG({ ...g, link: e.target.value })} />)}
       {row("Price (optional)", <input inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} />)}
       <div className="flex gap-3">

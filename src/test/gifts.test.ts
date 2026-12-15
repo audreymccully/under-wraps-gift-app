@@ -1,5 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesStatuses, matchesSearch, matchesLabel, matchesLabels, matchesRecipients, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesStatuses, matchesSearch, matchesLabel, matchesLabels, matchesRecipients, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, setShipped, setDelivered, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+
+describe("delivery milestones", () => {
+  const base = SAMPLE_GIFTS.find((g) => g.id === "p4") as Gift;
+  it("keeps Shipped and Delivered independent, including when Bought is off", () => {
+    const shipped = setShipped(base, true);
+    const both = setDelivered(shipped, true);
+    expect(both).toMatchObject({ bought: false, shipped: true, delivered: true });
+    expect(setShipped(both, false)).toMatchObject({ shipped: false, delivered: true });
+    expect(setDelivered(both, false)).toMatchObject({ shipped: true, delivered: false });
+    expect(setBought(both, false)).toMatchObject({ shipped: true, delivered: true });
+  });
+  it("filters and counts both milestones using only visible gifts", () => {
+    const shipped = setShipped({ ...base, id: "shipped" }, true);
+    const delivered = setDelivered({ ...base, id: "delivered" }, true);
+    const hidden = { ...setDelivered(shipped, true), id: "hidden", recipient: "Alex" };
+    const seen = visibleGifts([base, shipped, delivered, hidden], "Alex");
+    expect(seen.filter((g) => matchesStatus(g, "shipped")).map((g) => g.id)).toEqual(["shipped"]);
+    expect(seen.filter((g) => matchesStatus(g, "delivered")).map((g) => g.id)).toEqual(["delivered"]);
+    expect(seen.filter((g) => matchesStatuses(g, ["shipped", "delivered"]))).toHaveLength(2);
+    expect(countStatuses(seen)).toMatchObject({ all: 3, shipped: 1, delivered: 1 });
+  });
+  it("loads older saved gifts unchecked without losing notes or storage", () => {
+    const old = { ...base, notes: "Keep this detail", storage: "Closet" };
+    expect(migrateGift(old)).toMatchObject({ shipped: false, delivered: false, notes: "Keep this detail", storage: "Closet" });
+    expect(migrateGift(setDelivered(setShipped(old, true), true))).toMatchObject({ shipped: true, delivered: true });
+  });
+});
 
 describe("custom purchase labels", () => {
   const gift: Gift = { id: "labels", kind: "purchase", name: "Travel gift", recipient: "Sam", from: "Alex", bought: true, wrapped: false, storage: "", labels: ["pack for NJ trip", "fragile"] };

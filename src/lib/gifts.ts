@@ -11,6 +11,8 @@ export const STATUS_FILTERS = [
   ["not-bought", "Not bought"],
   ["bought", "Bought"],
   ["wrapped", "Wrapped"],
+  ["shipped", "Shipped"],
+  ["delivered", "Delivered"],
 ] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number][0];
 
@@ -24,6 +26,9 @@ export type Gift = {
   /** Purchases only. Wrapped is only ever true when bought is true. */
   bought: boolean;
   wrapped: boolean;
+  /** Independent delivery milestones; absent on older saved gifts. */
+  shipped?: boolean;
+  delivered?: boolean;
   /** Optional details such as color or size. */
   notes?: string;
   /** Custom packing/occasion labels, for purchases only. */
@@ -135,10 +140,21 @@ export function setWrapped(g: Gift, on: boolean): Gift {
   return { ...g, wrapped: on };
 }
 
+/** Delivery milestones are independent of each other and purchase/packing status. */
+export function setShipped(g: Gift, on: boolean): Gift {
+  return { ...g, shipped: on };
+}
+
+export function setDelivered(g: Gift, on: boolean): Gift {
+  return { ...g, delivered: on };
+}
+
 export function matchesStatus(g: Gift, f: StatusFilter): boolean {
   if (f === "all") return true;
   if (f === "not-bought") return !g.bought;
   if (f === "bought") return g.bought;
+  if (f === "shipped") return g.shipped === true;
+  if (f === "delivered") return g.delivered === true;
   return g.wrapped;
 }
 
@@ -152,6 +168,8 @@ export function countStatuses(gifts: Gift[]): Record<StatusFilter, number> {
     "not-bought": gifts.filter((g) => !g.bought).length,
     bought: gifts.filter((g) => g.bought).length,
     wrapped: gifts.filter((g) => g.wrapped).length,
+    shipped: gifts.filter((g) => g.shipped === true).length,
+    delivered: gifts.filter((g) => g.delivered === true).length,
   };
 }
 
@@ -161,7 +179,7 @@ export function migrateGift(raw: Gift & { status?: string; sentTo?: string }): G
   if (sentTo && !rest.suggestTo) rest.suggestTo = sentTo;
   const bought = typeof raw.bought === "boolean" ? raw.bought : status === "bought" || status === "wrapped";
   const wrapped = bought && (typeof raw.wrapped === "boolean" ? raw.wrapped : status === "wrapped");
-  return { ...rest, bought, wrapped, ...(raw.kind === "purchase" && Array.isArray(labels) ? { labels: normalizeLabels(labels.filter((label): label is string => typeof label === "string")) } : {}) };
+  return { ...rest, bought, wrapped, shipped: raw.shipped === true, delivered: raw.delivered === true, ...(raw.kind === "purchase" && Array.isArray(labels) ? { labels: normalizeLabels(labels.filter((label): label is string => typeof label === "string")) } : {}) };
 }
 
 export const SAMPLE_GIFTS: Gift[] = [
