@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesStatuses, matchesSearch, matchesLabel, matchesLabels, matchesRecipients, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, setShipped, setDelivered, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { SAMPLE_GIFTS, STATUS_FILTERS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesStatuses, matchesSearch, matchesLabel, matchesLabels, matchesRecipients, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, setShipped, setDelivered, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
 
 describe("delivery milestones", () => {
   const base = SAMPLE_GIFTS.find((g) => g.id === "p4") as Gift;
@@ -192,5 +192,11 @@ describe("sharing a suggest-to list", () => {
   it("fingerprint changes when a shared field changes", () => {
     expect(listFingerprint([a])).not.toBe(listFingerprint([{ ...a, name: "Apron 2" }]));
     expect(listFingerprint([a])).toBe(listFingerprint([{ ...a, price: 99, bought: false }]));
+  });
+});
+
+describe("status order", () => {
+  it("offers statuses as bought, shipped, delivered, wrapped", () => {
+    expect(STATUS_FILTERS.map(([, label]) => label)).toEqual(["All", "Not bought", "Bought", "Shipped", "Delivered", "Wrapped"]);
   });
 });

@@ -484,9 +484,9 @@ function StatusBadges({ gift }: { gift: Gift }) {
   return (
     <div className="flex flex-wrap gap-2">
       {gift.bought ? <Badge on><Check className="size-3" strokeWidth={1.5} /> Bought</Badge> : <Badge>Not bought yet</Badge>}
-      {gift.wrapped && <Badge on><Ribbon className="size-3" strokeWidth={1.5} /> Wrapped</Badge>}
       {gift.shipped && <Badge on>Shipped</Badge>}
       {gift.delivered && <Badge on>Delivered</Badge>}
+      {gift.wrapped && <Badge on><Ribbon className="size-3" strokeWidth={1.5} /> Wrapped</Badge>}
     </div>
   );
 }
@@ -516,9 +516,9 @@ function StatusToggles({ gift, onChange }: { gift: Gift; onChange: (g: Gift) => 
   return (
     <div className="flex flex-wrap gap-x-6 gap-y-1" role="group" aria-label={`Status of ${gift.name}`}>
       <CheckRow label="Bought" checked={gift.bought} onChange={(on) => onChange(setBought(gift, on))} />
-      <CheckRow label="Wrapped" checked={gift.wrapped} disabled={!gift.bought} onChange={(on) => onChange(setWrapped(gift, on))} />
       <CheckRow label="Shipped" checked={gift.shipped === true} onChange={(on) => onChange(setShipped(gift, on))} />
       <CheckRow label="Delivered" checked={gift.delivered === true} onChange={(on) => onChange(setDelivered(gift, on))} />
+      <CheckRow label="Wrapped" checked={gift.wrapped} disabled={!gift.bought} onChange={(on) => onChange(setWrapped(gift, on))} />
     </div>
   );
 }

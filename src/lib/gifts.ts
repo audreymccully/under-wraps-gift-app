@@ -10,9 +10,9 @@ export const STATUS_FILTERS = [
   ["all", "All"],
   ["not-bought", "Not bought"],
   ["bought", "Bought"],
-  ["wrapped", "Wrapped"],
   ["shipped", "Shipped"],
   ["delivered", "Delivered"],
+  ["wrapped", "Wrapped"],
 ] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number][0];
 
@@ -167,9 +167,9 @@ export function countStatuses(gifts: Gift[]): Record<StatusFilter, number> {
     all: gifts.length,
     "not-bought": gifts.filter((g) => !g.bought).length,
     bought: gifts.filter((g) => g.bought).length,
-    wrapped: gifts.filter((g) => g.wrapped).length,
     shipped: gifts.filter((g) => g.shipped === true).length,
     delivered: gifts.filter((g) => g.delivered === true).length,
+    wrapped: gifts.filter((g) => g.wrapped).length,
   };
 }
 
