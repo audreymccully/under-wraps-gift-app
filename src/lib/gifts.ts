@@ -173,6 +173,20 @@ export function countStatuses(gifts: Gift[]): Record<StatusFilter, number> {
   };
 }
 
+/** Buying list order: gifts you haven't bought yet come first, then by person. */
+export function sortPurchases(purchases: Gift[]): Gift[] {
+  return [...purchases].sort((a, b) => {
+    const byBought = Number(a.bought) - Number(b.bought);
+    if (byBought !== 0) return byBought;
+    return personOrder(a.recipient) - personOrder(b.recipient) || a.recipient.localeCompare(b.recipient);
+  });
+}
+
+function personOrder(name: string): number {
+  const i = (FAMILY as readonly string[]).indexOf(name);
+  return i === -1 ? FAMILY.length : i;
+}
+
 /** Bring older saved gifts (single "status") up to date. */
 export function migrateGift(raw: Gift & { status?: string; sentTo?: string }): Gift {
   const { status, sentTo, labels, ...rest } = raw;

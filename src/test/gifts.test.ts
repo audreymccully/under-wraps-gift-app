@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_BUDGETS, budgetPeople, budgetRow, budgetTotals, clearBudget, formatMoney, getBudget, setBudget, SAMPLE_GIFTS, STATUS_FILTERS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesStatuses, matchesSearch, matchesLabel, matchesLabels, matchesRecipients, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, setShipped, setDelivered, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { EMPTY_BUDGETS, budgetPeople, budgetRow, budgetTotals, clearBudget, formatMoney, getBudget, setBudget, SAMPLE_GIFTS, STATUS_FILTERS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesStatuses, matchesSearch, matchesLabel, matchesLabels, matchesRecipients, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, sortPurchases, setWrapped, setShipped, setDelivered, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
 
 describe("delivery milestones", () => {
   const base = SAMPLE_GIFTS.find((g) => g.id === "p4") as Gift;
@@ -244,5 +244,36 @@ describe("budget tab", () => {
     expect(formatMoney(12)).toBe("$12.00");
     expect(formatMoney(45.5)).toBe("$45.50");
     expect(formatMoney(0)).toBe("$0.00");
+  });
+});
+
+describe("buying list order", () => {
+  const p = (id: string, recipient: string, bought: boolean): Gift => ({
+    id, kind: "purchase", name: id, recipient, from: "Alex", bought, wrapped: false, storage: "",
+  });
+
+  it("puts not-bought gifts first, then orders by person", () => {
+    const order = sortPurchases([
+      p("b-mia", "Mia", true),
+      p("n-alex", "Alex", false),
+      p("b-alex", "Alex", true),
+      p("n-mia", "Mia", false),
+    ]).map((g) => g.id);
+    expect(order).toEqual(["n-alex", "n-mia", "b-alex", "b-mia"]);
+  });
+
+  it("keeps people outside the family alphabetical after family members", () => {
+    const order = sortPurchases([
+      p("n-mom", "Mom", false),
+      p("n-sam", "Sam", false),
+      p("n-aunt", "Aunt Jo", false),
+    ]).map((g) => g.id);
+    expect(order).toEqual(["n-sam", "n-aunt", "n-mom"]);
+  });
+
+  it("does not reorder the list it was given", () => {
+    const input = [p("b-1", "Sam", true), p("n-1", "Sam", false)];
+    sortPurchases(input);
+    expect(input.map((g) => g.id)).toEqual(["b-1", "n-1"]);
   });
 });

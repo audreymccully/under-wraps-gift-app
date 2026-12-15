@@ -29,6 +29,7 @@ import {
   buildShareText,
   listFingerprint,
   suggestList,
+  sortPurchases,
   budgetPeople,
   budgetRow,
   budgetTotals,
@@ -98,7 +99,7 @@ function Index() {
   );
   const labeled = searched.filter((g) => matchesLabels(g, activeLabels));
   const counts = countStatuses(labeled);
-  const shown = labeled.filter((g) => matchesStatuses(g, statuses));
+  const shown = sortPurchases(labeled.filter((g) => matchesStatuses(g, statuses)));
 
   function save(g: Gift) {
     setGifts((all) => (all.some((x) => x.id === g.id) ? updateGift(all, g) : [...all, g]));
