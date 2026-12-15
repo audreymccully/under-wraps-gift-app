@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { SAMPLE_GIFTS, migrateGift, type Gift, type Partner, type SentLists } from "@/lib/gifts";
+import { EMPTY_BUDGETS, SAMPLE_GIFTS, migrateBudgets, migrateGift, type Budgets, type Gift, type Partner, type SentLists } from "@/lib/gifts";
 
 const KEY = "keepsake-gifts-v1";
 const VIEWER_KEY = "keepsake-viewer-v1";
 const SENT_KEY = "keepsake-sent-lists-v1";
+const BUDGETS_KEY = "keepsake-budgets-v1";
 const SUGGEST_ADDED_KEY = "keepsake-suggest-to-sample-v1";
 
 /** Gifts saved in this browser only. Sample data on first visit. */
@@ -12,6 +13,7 @@ export function useGiftStore() {
   const [viewer, setViewer] = useState<Partner>("Alex");
   const [ready, setReady] = useState(false);
   const [sent, setSent] = useState<SentLists>({});
+  const [budgets, setBudgets] = useState<Budgets>(EMPTY_BUDGETS);
 
   useEffect(() => {
     try {
@@ -30,6 +32,8 @@ export function useGiftStore() {
       localStorage.setItem(SUGGEST_ADDED_KEY, "1");
       const rawSent = localStorage.getItem(SENT_KEY);
       if (rawSent) setSent(JSON.parse(rawSent) as SentLists);
+      const rawBudgets = localStorage.getItem(BUDGETS_KEY);
+      if (rawBudgets) setBudgets(migrateBudgets(JSON.parse(rawBudgets)));
       const v = localStorage.getItem(VIEWER_KEY);
       if (v === "Alex" || v === "Riley") setViewer(v);
     } catch {
@@ -49,5 +53,9 @@ export function useGiftStore() {
     if (ready) localStorage.setItem(SENT_KEY, JSON.stringify(sent));
   }, [sent, ready]);
 
-  return { gifts, setGifts, viewer, setViewer, ready, sent, setSent };
+  useEffect(() => {
+    if (ready) localStorage.setItem(BUDGETS_KEY, JSON.stringify(budgets));
+  }, [budgets, ready]);
+
+  return { gifts, setGifts, viewer, setViewer, ready, sent, setSent, budgets, setBudgets };
 }

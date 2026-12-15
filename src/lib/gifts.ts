@@ -217,3 +217,89 @@ export function listFingerprint(ideas: Gift[]): string {
 }
 
 export type SentLists = Record<string, { sentAt: string; fingerprint: string }>;
+
+// ---- Budget tab ----
+// Every function below must be given `visibleGifts()` output, never the unfiltered store,
+// so gifts for the viewer can never reach a number.
+
+/** Budgets for kids and other people are shared; a budget for a partner belongs only to the viewer who set it. */
+export type Budgets = { shared: Record<string, number>; private: Partial<Record<Partner, Record<string, number>>> };
+export const EMPTY_BUDGETS: Budgets = { shared: {}, private: {} };
+
+function isPartner(name: string): name is Partner {
+  return (PARTNERS as readonly string[]).includes(name);
+}
+
+export function getBudget(b: Budgets, viewer: Partner, person: string): number | null {
+  if (person === viewer) return null;
+  const value = isPartner(person) ? b.private[viewer]?.[person] : b.shared[person];
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+export function setBudget(b: Budgets, viewer: Partner, person: string, amount: number): Budgets {
+  if (person === viewer || !Number.isFinite(amount) || amount < 0) return b;
+  if (isPartner(person)) return { ...b, private: { ...b.private, [viewer]: { ...b.private[viewer], [person]: amount } } };
+  return { ...b, shared: { ...b.shared, [person]: amount } };
+}
+
+export function clearBudget(b: Budgets, viewer: Partner, person: string): Budgets {
+  if (isPartner(person)) {
+    const { [person]: _gone, ...rest } = b.private[viewer] ?? {};
+    return { ...b, private: { ...b.private, [viewer]: rest } };
+  }
+  const { [person]: _gone, ...rest } = b.shared;
+  return { ...b, shared: rest };
+}
+
+/** Everyone the viewer buys for: the other partner, the children, then anyone with a visible purchase or a saved budget. */
+export function budgetPeople(seen: Gift[], viewer: Partner, budgets: Budgets): string[] {
+  const others = [
+    ...seen.filter((g) => g.kind === "purchase").map((g) => g.recipient),
+    ...Object.keys(budgets.shared),
+  ].filter((name) => name.trim() && !(FAMILY as readonly string[]).includes(name));
+  const family = FAMILY.filter((name) => name !== viewer);
+  return [...family, ...Array.from(new Set(others)).sort((a, b) => a.localeCompare(b))];
+}
+
+export type BudgetRow = { person: string; spent: number; planned: number; budget: number | null; remaining: number; over: number };
+
+/** Spent = bought purchases; Planned = purchases not bought yet. Remaining and over use Spent only. */
+export function budgetRow(seen: Gift[], person: string, budget: number | null): BudgetRow {
+  const theirs = seen.filter((g) => g.kind === "purchase" && g.recipient === person);
+  const sum = (list: Gift[]) => list.reduce((total, g) => total + (g.price ?? 0), 0);
+  const spent = sum(theirs.filter((g) => g.bought));
+  const planned = sum(theirs.filter((g) => !g.bought));
+  return {
+    person,
+    spent,
+    planned,
+    budget,
+    remaining: budget === null ? 0 : Math.max(0, budget - spent),
+    over: budget === null ? 0 : Math.max(0, spent - budget),
+  };
+}
+
+export function budgetTotals(seen: Gift[]): { spent: number; planned: number } {
+  const purchases = seen.filter((g) => g.kind === "purchase");
+  return {
+    spent: purchases.filter((g) => g.bought).reduce((t, g) => t + (g.price ?? 0), 0),
+    planned: purchases.filter((g) => !g.bought).reduce((t, g) => t + (g.price ?? 0), 0),
+  };
+}
+
+/** Dollars with two decimals, e.g. $45.00. */
+export function formatMoney(n: number): string {
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** Keep only well-formed saved budgets. */
+export function migrateBudgets(raw: unknown): Budgets {
+  const clean = (v: unknown): Record<string, number> =>
+    v && typeof v === "object"
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === "number" && Number.isFinite(e[1]) && e[1] >= 0))
+      : {};
+  const r = (raw && typeof raw === "object" ? raw : {}) as { shared?: unknown; private?: Record<string, unknown> };
+  const priv: Budgets["private"] = {};
+  for (const p of PARTNERS) priv[p] = clean(r.private?.[p]);
+  return { shared: clean(r.shared), private: priv };
+}

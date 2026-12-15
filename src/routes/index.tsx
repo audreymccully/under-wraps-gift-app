@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode, type SVGProps } from "react";
-import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, BookmarkCheck, Send, ChevronDown, type LucideIcon } from "lucide-react";
+import { Gift as GiftIcon, Info, Pencil, Trash2, ExternalLink, Plus, X, Check, Tag, Star, BookmarkCheck, Send, ChevronDown, Wallet, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -29,6 +29,15 @@ import {
   buildShareText,
   listFingerprint,
   suggestList,
+  budgetPeople,
+  budgetRow,
+  budgetTotals,
+  clearBudget,
+  formatMoney,
+  getBudget,
+  setBudget,
+  type BudgetRow,
+  type Budgets,
   type SentLists,
   visibleGifts,
   type Gift,
@@ -50,7 +59,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Tab = "wishlist" | "purchase";
+type Tab = "wishlist" | "purchase" | "budget";
 const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium tracking-wide";
 const btnPrimary = `${btn} bg-primary text-primary-foreground hover:bg-primary/90`;
 const btnOutline = `${btn} border border-primary text-primary hover:bg-card`;
@@ -60,7 +69,7 @@ const th = "px-4 py-3 text-left text-xs font-medium uppercase tracking-widest te
 const td = "px-4 py-4 align-top text-sm";
 
 function Index() {
-  const { gifts, setGifts, viewer, setViewer, ready, sent, setSent } = useGiftStore();
+  const { gifts, setGifts, viewer, setViewer, ready, sent, setSent, budgets, setBudgets } = useGiftStore();
   const [tab, setTab] = useState<Tab>("wishlist");
   const [query, setQuery] = useState("");
   const [statuses, setStatuses] = useState<StatusFilter[]>([]);
@@ -101,7 +110,7 @@ function Index() {
     if (confirm("Delete this gift?")) setGifts((all) => deleteGift(all, id));
   }
   function newGift(): Gift {
-    return { id: crypto.randomUUID(), kind: tab, name: "", recipient: "", from: viewer, bought: false, wrapped: false, storage: "" };
+    return { id: crypto.randomUUID(), kind: tab === "budget" ? "purchase" : tab, name: "", recipient: "", from: viewer, bought: false, wrapped: false, storage: "" };
   }
 
   function emptyMessage(): { icon: LucideIcon; text: string } {
@@ -211,14 +220,14 @@ function Index() {
       </header>
 
       <nav className="mt-6 border-b border-border" aria-label="Views">
-        <div className="grid grid-cols-2 sm:max-w-md">
-        {([["wishlist", "Gift ideas for us", GiftIcon], ["purchase", "Gifts we're buying", Tag]] as const).map(([t, label, Icon]) => (
+        <div className="grid grid-cols-3 sm:max-w-2xl">
+        {([["wishlist", "Gift ideas for us", GiftIcon], ["purchase", "Gifts we're buying", Tag], ["budget", "Budget", Wallet]] as const).map(([t, label, Icon]) => (
           <Button variant="unstyled"
             key={t}
             type="button"
             aria-pressed={tab === t}
             onClick={() => { setTab(t); setEditing(null); }}
-            className={`min-h-11 rounded-none border-b-2 px-2 text-sm font-medium ${tab === t ? "border-primary text-primary" : "border-transparent text-foreground"}`}
+            className={`h-auto min-h-11 whitespace-normal rounded-none border-b-2 px-2 py-2 text-sm font-medium ${tab === t ? "border-primary text-primary" : "border-transparent text-foreground"}`}
           >
             <span className="inline-flex items-center gap-2"><Icon className="size-4" strokeWidth={1.5} />{label}</span>
           </Button>
@@ -226,6 +235,9 @@ function Index() {
         </div>
       </nav>
 
+      {tab === "budget" && ready && <BudgetView seen={seen} viewer={viewer} budgets={budgets} setBudgets={setBudgets} />}
+
+      {tab !== "budget" && <>
       <div className={`mt-6 grid gap-4 sm:items-end ${tab === "wishlist" ? "sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]" : "sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"}`}>
         <FilterField label="Search">
           <input className={field} placeholder="Search gifts" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -306,6 +318,7 @@ function Index() {
           />
         )}
       </main>
+      </>}
     </div>
   );
 }
@@ -397,6 +410,138 @@ function ListHeader({ person, ideas, sent, setSent }: { person: string; ideas: G
 }
 
 // Bow icon (🎀) drawn in lucide's line style; lucide has no bow.
+function BudgetMeter({ row }: { row: BudgetRow }) {
+  if (row.budget === null) return <p className="text-sm text-muted-foreground">No budget set</p>;
+  const share = (n: number) => (row.budget ? Math.min(1, n / row.budget) : n > 0 ? 1 : 0);
+  const spentShare = share(row.spent);
+  const plannedShare = Math.min(1 - spentShare, share(row.planned));
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        role="progressbar"
+        aria-label={`Budget used for ${row.person}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(spentShare * 100)}
+        className="flex h-2.5 w-full overflow-hidden rounded-full border border-border bg-background"
+      >
+        <span className="h-full bg-primary" style={{ width: `${spentShare * 100}%` }} />
+        <span className="h-full bg-primary/30" style={{ width: `${plannedShare * 100}%` }} />
+      </div>
+      <p className="text-sm">
+        {row.over > 0 ? `${formatMoney(row.over)} over` : `${formatMoney(row.remaining)} left`} of {formatMoney(row.budget)}
+      </p>
+    </div>
+  );
+}
+
+function BudgetEditor({ row, onSave, onClear }: { row: BudgetRow; onSave: (amount: number) => void; onClear: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const n = Number(amount);
+  const valid = amount.trim() !== "" && Number.isFinite(n) && n >= 0;
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!valid) return;
+    onSave(n);
+    setOpen(false);
+  }
+  return (
+    <Popover open={open} onOpenChange={(next) => { setOpen(next); if (next) setAmount(row.budget === null ? "" : String(row.budget)); }}>
+      <PopoverTrigger asChild>
+        {row.budget === null ? (
+          <Button variant="unstyled" type="button" className={btnOutline} aria-label={`Set budget for ${row.person}`}>Set budget</Button>
+        ) : (
+          <Button variant="unstyled" type="button" className={iconBtn} aria-label={`Change budget for ${row.person}`}>
+            <Pencil className="size-5" strokeWidth={1.5} />
+          </Button>
+        )}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="rounded-lg border-border shadow-none">
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-widest">
+            Budget for {row.person}
+            <input inputMode="decimal" autoFocus className={`${field} normal-case tracking-normal`} placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="unstyled" type="submit" disabled={!valid} className={`${btnPrimary} disabled:opacity-60`}>Save</Button>
+            <Button variant="unstyled" type="button" className={btnOutline} onClick={() => setOpen(false)}>Never mind</Button>
+          </div>
+          {row.budget !== null && (
+            <Button variant="unstyled" type="button" className={`${btn} self-start px-0 text-primary underline underline-offset-4`} onClick={() => { onClear(); setOpen(false); }}>Clear budget</Button>
+          )}
+        </form>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Budget tab. `seen` must already be the viewer's visible gifts. */
+function BudgetView({ seen, viewer, budgets, setBudgets }: { seen: Gift[]; viewer: Partner; budgets: Budgets; setBudgets: (fn: (b: Budgets) => Budgets) => void }) {
+  const totals = budgetTotals(seen);
+  const rows = budgetPeople(seen, viewer, budgets).map((person) => budgetRow(seen, person, getBudget(budgets, viewer, person)));
+  const editor = (row: BudgetRow) => (
+    <BudgetEditor
+      row={row}
+      onSave={(amount) => setBudgets((b) => setBudget(b, viewer, row.person, amount))}
+      onClear={() => setBudgets((b) => clearBudget(b, viewer, row.person))}
+    />
+  );
+  return (
+    <main className="mt-6">
+      <dl className="grid grid-cols-2 gap-4 sm:max-w-md">
+        {([["Your total spent", totals.spent], ["Your total planned", totals.planned]] as const).map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-border bg-card px-4 py-4">
+            <dt className="text-xs font-medium uppercase tracking-widest text-primary">{label}</dt>
+            <dd className="mt-1 text-xl font-medium">{formatMoney(value)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {/* Wide screens: table */}
+      <table className="mt-8 hidden w-full overflow-hidden rounded-lg bg-background sm:table">
+        <thead className="border-b border-border">
+          <tr>
+            <th className={th}>Person</th>
+            <th className={th}>Spent</th>
+            <th className={th}>Planned</th>
+            <th className={th}>Budget</th>
+            <th className={th}><span className="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map((row) => (
+            <tr key={row.person} data-testid={`budget-${row.person}`}>
+              <td className={`${td} font-medium`}>{row.person}</td>
+              <td className={td}>{formatMoney(row.spent)}</td>
+              <td className={td}>{formatMoney(row.planned)}</td>
+              <td className={`${td} w-2/5`}><BudgetMeter row={row} /></td>
+              <td className={`${td} w-0`}><div className="flex justify-end">{editor(row)}</div></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {/* Phones: stacked cards */}
+      <ul className="mt-8 divide-y divide-border overflow-hidden rounded-lg bg-background sm:hidden">
+        {rows.map((row) => (
+          <li key={row.person} className="flex flex-col gap-3 px-4 py-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+              <p className="min-w-0 font-medium">{row.person}</p>
+              {editor(row)}
+            </div>
+            <dl className="flex flex-col gap-2">
+              <Detail label="Spent" value={formatMoney(row.spent)} />
+              <Detail label="Planned" value={formatMoney(row.planned)} />
+            </dl>
+            <BudgetMeter row={row} />
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
 function Bow({ className, strokeWidth = 1.5, ...rest }: SVGProps<SVGSVGElement>) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} {...rest}>

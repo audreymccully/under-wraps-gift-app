@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_GIFTS, STATUS_FILTERS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesStatuses, matchesSearch, matchesLabel, matchesLabels, matchesRecipients, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, setShipped, setDelivered, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
+import { EMPTY_BUDGETS, budgetPeople, budgetRow, budgetTotals, clearBudget, formatMoney, getBudget, setBudget, SAMPLE_GIFTS, STATUS_FILTERS, buyFromWishlist, countStatuses, makeWishlistAvailable, matchesStatus, matchesStatuses, matchesSearch, matchesLabel, matchesLabels, matchesRecipients, normalizeLabels, purchaseLabels, buildShareText, listFingerprint, suggestList, migrateGift, setBought, setWrapped, setShipped, setDelivered, deleteGift, filterIdeas, updateGift, visibleGifts, type Gift } from "@/lib/gifts";
 
 describe("delivery milestones", () => {
   const base = SAMPLE_GIFTS.find((g) => g.id === "p4") as Gift;
@@ -198,5 +198,51 @@ describe("sharing a suggest-to list", () => {
 describe("status order", () => {
   it("offers statuses as bought, shipped, delivered, wrapped", () => {
     expect(STATUS_FILTERS.map(([, label]) => label)).toEqual(["All", "Not bought", "Bought", "Shipped", "Delivered", "Wrapped"]);
+  });
+});
+
+describe("budget tab", () => {
+  const alex = visibleGifts(SAMPLE_GIFTS, "Alex");
+  const riley = visibleGifts(SAMPLE_GIFTS, "Riley");
+  it("adds bought prices to Spent and unbought prices to Planned, ignoring wishlist ideas", () => {
+    const extra: Gift = { id: "x", kind: "purchase", name: "Scarf", recipient: "Grandma June", from: "Riley", bought: false, wrapped: false, storage: "", price: 12.5 };
+    const row = budgetRow([...alex, extra], "Grandma June", null);
+    expect(row).toMatchObject({ spent: 30, planned: 12.5, budget: null });
+    // Mia only has a wishlist idea ($18), which must not count.
+    expect(budgetRow(alex, "Mia", null)).toMatchObject({ spent: 0, planned: 0 });
+  });
+  it("never lists the viewer or counts gifts bought for them", () => {
+    expect(budgetPeople(alex, "Alex", EMPTY_BUDGETS)).toEqual(["Riley", "Sam", "Mia", "Grandma June", "Uncle Theo"]);
+    expect(budgetPeople(riley, "Riley", EMPTY_BUDGETS)).not.toContain("Riley");
+    expect(budgetRow(alex, "Alex", null)).toMatchObject({ spent: 0, planned: 0 });
+    // Alex: camera 120 + candles 30 + train 55; Riley's atlas (45) for Alex stays out.
+    expect(budgetTotals(alex)).toEqual({ spent: 205, planned: 0 });
+    // Riley: atlas 45 + candles 30 + train 55; Alex's camera (120) for Riley stays out.
+    expect(budgetTotals(riley)).toEqual({ spent: 130, planned: 0 });
+  });
+  it("combines gifts for children and other people for both partners", () => {
+    expect(budgetRow(alex, "Sam", null).spent).toBe(55);
+    expect(budgetRow(riley, "Sam", null).spent).toBe(55);
+  });
+  it("shares budgets for others but keeps a partner budget private to the viewer who set it", () => {
+    let b = setBudget(EMPTY_BUDGETS, "Alex", "Sam", 60);
+    b = setBudget(b, "Alex", "Riley", 150);
+    expect(getBudget(b, "Riley", "Sam")).toBe(60);
+    expect(getBudget(b, "Alex", "Riley")).toBe(150);
+    expect(getBudget(b, "Riley", "Riley")).toBeNull();
+    expect(getBudget(b, "Riley", "Alex")).toBeNull();
+    expect(setBudget(b, "Alex", "Alex", 10)).toBe(b);
+    expect(getBudget(clearBudget(b, "Alex", "Riley"), "Alex", "Riley")).toBeNull();
+    expect(getBudget(clearBudget(b, "Riley", "Sam"), "Alex", "Sam")).toBeNull();
+  });
+  it("works out remaining and over from Spent only", () => {
+    const planned: Gift = { id: "y", kind: "purchase", name: "Blocks", recipient: "Sam", from: "Alex", bought: false, wrapped: false, storage: "", price: 40 };
+    expect(budgetRow([...alex, planned], "Sam", 60)).toMatchObject({ spent: 55, planned: 40, remaining: 5, over: 0 });
+    expect(budgetRow(alex, "Sam", 43)).toMatchObject({ remaining: 0, over: 12 });
+  });
+  it("shows dollars with two decimals", () => {
+    expect(formatMoney(12)).toBe("$12.00");
+    expect(formatMoney(45.5)).toBe("$45.50");
+    expect(formatMoney(0)).toBe("$0.00");
   });
 });
