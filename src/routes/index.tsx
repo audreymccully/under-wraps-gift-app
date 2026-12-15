@@ -546,9 +546,9 @@ function PriceLink({ gift }: { gift: Gift }) {
   );
 }
 
-function RowActions({ gift, action, reserveAction = false, onEdit, onDelete }: { gift: Gift; action: ReactNode; reserveAction?: boolean; onEdit: () => void; onDelete: () => void }) {
+function RowActions({ gift, action, reserveAction = false, align = "start", onEdit, onDelete }: { gift: Gift; action: ReactNode; reserveAction?: boolean; align?: "start" | "end"; onEdit: () => void; onDelete: () => void }) {
   return (
-    <div className="flex gap-1">
+    <div className={`flex gap-1 ${align === "end" ? "justify-end" : ""}`}>
       {action ? (
         <TooltipProvider><Tooltip><TooltipTrigger asChild>{action}</TooltipTrigger><TooltipContent>I'm getting this</TooltipContent></Tooltip></TooltipProvider>
       ) : reserveAction ? (
@@ -591,7 +591,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
               </td>
               {showLabels && <td className={`${td} max-w-48 break-words`}>{r.gift.labels?.length ? <LabelBadges gift={r.gift} /> : "—"}</td>}
               <td className={`${td} max-w-56 break-words`}>{(showLabels ? r.gift.storage : r.gift.notes) || "—"}</td>
-              <td className={`${td} w-0`}><RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} reserveAction={r.gift.kind === "wishlist"} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} /></td>
+              <td className={`${td} w-0`}><RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} reserveAction={r.gift.kind === "wishlist"} align="end" onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} /></td>
             </tr>
           ))}
         </tbody>
@@ -625,7 +625,7 @@ function GiftTable({ rows, showLabels, statusLabel, totalLabel, onEdit, onDelete
                     {r.details}
                   </dl>
                   {r.gift.kind === "purchase" && r.action}
-                  <RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} reserveAction={r.gift.kind === "wishlist"} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} />
+                  <RowActions gift={r.gift} action={r.gift.kind === "wishlist" ? r.action : null} onEdit={() => onEdit(r.gift)} onDelete={() => onDelete(r.gift.id)} />
                 </div>
               )}
             </li>
