@@ -26,10 +26,15 @@ Under Wraps is a gift planner for two partners. You share one list of gifts for 
 - There are no accounts, no database and no backend.
 - A real two-login version would need access rules enforced by a database. That isn't built here.
 
+
 ## Run it locally
 
-You'll need [Node.js](https://nodejs.org) installed.
+You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
+```sh
+git clone <this-repository-url>
+cd <repository-name>
+npm i
 ```bash
 git clone [your repo URL]
 cd under-wraps
@@ -37,11 +42,11 @@ npm install
 npm run dev
 ```
 
-Then open the address shown in your terminal.
+Then open the address shown in your terminal. 
 
 ## Build
 
-Built with Lovable and Claude Code.
+Built with [Lovable](https://lovable.dev) and Claude Code.
 Fonts: [Outfit](https://fonts.google.com/specimen/Outfit) and [Fraunces](https://fonts.google.com/specimen/Fraunces), both from Google Fonts.
 
 ## Design notes
