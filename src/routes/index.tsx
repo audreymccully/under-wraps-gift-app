@@ -294,7 +294,7 @@ function Index() {
           <GiftTable
             rows={rows}
             showLabels={tab === "purchase"}
-            statusLabel={tab === "wishlist" ? "Sent / buying" : "Status"}
+            statusLabel={tab === "wishlist" ? "Suggest to" : "Status"}
             totalLabel={`Total: ${rows.length} ${tab === "wishlist" ? "idea" : "gift"}${rows.length === 1 ? "" : "s"}`}
             onEdit={setEditing}
             onDelete={remove}
