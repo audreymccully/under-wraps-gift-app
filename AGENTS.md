@@ -34,7 +34,7 @@ use the editor.
 - Data lives only in browser localStorage via src/hooks/use-gift-store.ts; no backend in version one (portfolio demo with made-up data).
 - Every list, search, filter and count reads from `visibleGifts()` in src/lib/gifts.ts, so gifts for the viewing partner can never leak into what they see.
 - Buying from a wishlist creates a separate "purchase" copy with `sourceIdeaId`; never mutate the idea, so edits/deletes can't erase or reveal purchases.
-- Holiday Pop styling uses semantic tokens in src/styles.css: Snow canvas, Mistletoe surfaces, Frosted Sage rules, Forest (`primary`) actions/links/active states, Evergreen text; Cranberry is `brand` (wordmark) and `destructive` (delete hover) only, Candy Stripe is `tag` (gift-tag chips) only, Ribbon Gold stays decorative. Outfit for UI text, Fraunces Bold (`font-display`) for wordmark, headings and tag text.
+- Holiday Pop styling uses semantic tokens in src/styles.css: Snow canvas, Candy Stripe surfaces, Mistletoe secondary surfaces, Frosted Sage rules, Cranberry actions, Evergreen text, Outfit typography and Fraunces Bold only on the tagline; Ribbon Gold stays decorative and Sugar Plum is a feature accent.
 - Shared actions and labels use pill corners, cards use gentle corners, and tab underlines stay flat; keep typography and styling separate from gift data so restyles preserve saved gifts.
 - Use the shared Button for tracker actions, including composed popover triggers; its minimum 44px targets and touch manipulation keep phone interactions consistent.
 - Purchase status is two booleans (`bought`, `wrapped`) changed only via `setBought`/`setWrapped` in src/lib/gifts.ts; wrapped requires bought. Older saved data is upgraded by `migrateGift` on load.
@@ -43,5 +43,3 @@ use the editor.
 - Each wishlist idea names one suggested person in `suggestTo`, shown as the bare name (no "Suggest to" prefix) on the row; `GiftTable` renders one total row built from the rows it was given, so the number can only reflect gifts the viewer may see.
 - Icons are lucide line icons at strokeWidth 1.5 in Cranberry/Evergreen (Ribbon Gold only on decorative icons); empty lists use `EmptyState` in src/routes/index.tsx so every tab shows one icon and one short line.
 - Shared list text comes only from `buildShareText` in src/lib/gifts.ts (name, link, recipient heading, optional notes) so price, storage, status and buyer can never leak; "sent" state is per person in `keepsake-sent-lists-v1` with a fingerprint for "Changed since sent".
-- `GiftTable` takes `kind`: ideas show a "Suggest to" `GiftTag` column, purchases show Status and Labels; "For", price and link sit in one `MetaLine` under the gift name, and the Notes column/detail renders only when a shown row has notes.
-- Edit/delete use `RowActions` on desktop (hidden only under `@media(hover:hover)`, revealed on row hover or focus) and `RowMenu` on phones, so they stay reachable on touch and by keyboard.

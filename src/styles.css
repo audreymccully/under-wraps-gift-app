@@ -63,11 +63,11 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-gold: var(--gold);
-  --color-brand: var(--brand);
-  --color-tag: var(--tag);
+  --color-feature: var(--feature);
   --shadow-offset: 4px 4px 0 var(--foreground);
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Outfit", system-ui, sans-serif;
   --font-sans: "Outfit", system-ui, sans-serif;
+  --font-script: "Fraunces", Georgia, serif;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -80,32 +80,30 @@
 
 :root {
   --radius: 1rem;
-  /* Holiday Pop: Snow canvas, Mistletoe surfaces, Frosted Sage rules, Forest actions, Evergreen text. */
+  /* Holiday Pop: Snow canvas, Candy Stripe surfaces, Frosted Sage rules and Cranberry actions. */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.311 0.046 165.5);
-  --card: oklch(0.92 0.032 148.2);
-  --card-foreground: oklch(0.311 0.046 165.5);
+  --foreground: oklch(0.32 0.051 162.3);
+  --card: oklch(0.938 0.025 8.6);
+  --card-foreground: oklch(0.32 0.051 162.3);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.311 0.046 165.5);
-  --primary: oklch(0.375 0.055 160.3);
+  --popover-foreground: oklch(0.32 0.051 162.3);
+  --primary: oklch(0.488 0.174 16.3);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.92 0.032 148.2);
-  --secondary-foreground: oklch(0.311 0.046 165.5);
+  --secondary-foreground: oklch(0.32 0.051 162.3);
   --muted: oklch(0.92 0.032 148.2);
-  --muted-foreground: oklch(0.311 0.046 165.5 / 85%);
-  --accent: oklch(0.92 0.032 148.2);
-  --accent-foreground: oklch(0.311 0.046 165.5);
+  --muted-foreground: oklch(0.32 0.051 162.3 / 85%);
+  --accent: oklch(0.938 0.025 8.6);
+  --accent-foreground: oklch(0.32 0.051 162.3);
   /* Ribbon Gold: small decorative highlights only, never text */
   --gold: oklch(0.879 0.116 89.8);
-  /* Cranberry: the wordmark and tiny accents only */
-  --brand: oklch(0.488 0.174 16.3);
-  /* Candy Stripe: gift-tag chips only */
-  --tag: oklch(0.938 0.025 8.6);
+  /* Sugar Plum: feature accents with Evergreen text */
+  --feature: oklch(0.805 0.089 14);
   --destructive: oklch(0.488 0.174 16.3);
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.871 0.026 154.4);
   --input: oklch(0.871 0.026 154.4);
-  --ring: oklch(0.375 0.055 160.3);
+  --ring: oklch(0.488 0.174 16.3);
 }
 
 @layer base {
@@ -121,9 +119,4 @@
   input, select, textarea {
     font-size: 16px;
   }
-}
-
-/* Gift-tag shape: one notched corner. Used on an outer (border colour) and inner (fill) span. */
-@utility tag-notch {
-  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
 }
