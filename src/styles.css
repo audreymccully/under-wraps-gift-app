@@ -65,6 +65,7 @@
   --color-gold: var(--gold);
   --color-feature: var(--feature);
   --color-brand: var(--brand);
+  --color-candy: var(--candy);
   --shadow-offset: 4px 4px 0 var(--foreground);
   --font-display: "Outfit", system-ui, sans-serif;
   --font-sans: "Outfit", system-ui, sans-serif;
@@ -102,6 +103,8 @@
   --gold: oklch(0.879 0.116 89.8);
   /* Sugar Plum: feature accents with Evergreen text */
   --feature: oklch(0.805 0.089 14);
+  /* Candy Stripe: soft pink surface for the Suggest to chips */
+  --candy: oklch(0.938 0.0255 8.6);
   --destructive: oklch(0.488 0.174 16.3);
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.871 0.026 154.4);

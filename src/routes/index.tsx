@@ -125,7 +125,7 @@ function Index() {
           forLabel: forViewer ? `${g.recipient} (you)` : g.recipient,
           badges: (
             <div className="flex flex-col items-start gap-2">
-              {g.suggestTo && <Badge>{g.suggestTo}</Badge>}
+              {g.suggestTo && <Badge candy>{g.suggestTo}</Badge>}
               {!forViewer && buyer && <Badge on>{buyer === viewer ? "I'm getting this" : `${buyer} is getting this`}</Badge>}
             </div>
           ),
@@ -472,9 +472,9 @@ function CheckboxFilter({ label, allLabel, options, selected, onChange }: { labe
   );
 }
 
-function Badge({ on, children }: { on?: boolean; children: ReactNode }) {
+function Badge({ on, candy, children }: { on?: boolean; candy?: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : "bg-card text-foreground"}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${on ? "bg-primary text-primary-foreground" : candy ? "bg-candy text-foreground" : "bg-card text-foreground"}`}>
       {children}
     </span>
   );
