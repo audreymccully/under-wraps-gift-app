@@ -32,7 +32,7 @@ Under Wraps is a gift planner for two partners. You share one list of gifts for 
 You need Node.js and npm ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)).
 
 ```bash
-git clone [under-wraps-gift-app](https://github.com/audreymccully/under-wraps-gift-app.git)
+git clone https://github.com/audreymccully/under-wraps-gift-app.git
 cd under-wraps-gift-app
 npm install
 npm run dev
