@@ -29,20 +29,17 @@ Under Wraps is a gift planner for two partners. You share one list of gifts for 
 
 ## Run it locally
 
-You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+You need Node.js and npm ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)).
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
 ```bash
-git clone [your repo URL]
-cd under-wraps
+git clone [under-wraps-gift-app](https://github.com/audreymccully/under-wraps-gift-app.git)
+cd under-wraps-gift-app
 npm install
 npm run dev
 ```
 
-Then open the address shown in your terminal. 
+Then open the address shown in your terminal.
+ 
 
 ## Build
 
